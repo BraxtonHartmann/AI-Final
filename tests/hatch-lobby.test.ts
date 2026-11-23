@@ -1,10 +1,16 @@
+import { drainAirlock } from './helpers/pressure.ts'
 import { restorePower } from './helpers/power.ts'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { Lobby } from '../server/lobby.ts'
 
 function crew() {
-  const lobby = new Lobby(Date.now, false, () => 0)
+  const lobby = new Lobby(
+    Date.now,
+    false,
+    () => 0,
+    () => 0,
+  )
   const equipment = lobby.create('equipment')
   const control = lobby.join('control', equipment.room.code)
   lobby.role('equipment', 'equipment')
@@ -18,19 +24,7 @@ function crew() {
 function reachHatch(lobby: Lobby) {
   restorePower(lobby)
   lobby.continue('control')
-  lobby.pressure(
-    'control',
-    { type: 'valve', valve: 'intake', open: true },
-    'intake',
-    0,
-  )
-  lobby.pressure(
-    'control',
-    { type: 'valve', valve: 'bypass', open: true },
-    'bypass',
-    1,
-  )
-  lobby.pressure('control', { type: 'pump' }, 'pump', 2)
+  drainAirlock(lobby)
   lobby.continue('equipment', 'transmitter')
   lobby.transmitter(
     'equipment',

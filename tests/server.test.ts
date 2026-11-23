@@ -1,3 +1,4 @@
+import { pressureProcedure } from './helpers/pressure.ts'
 import { powerProcedure } from './helpers/power.ts'
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
@@ -13,7 +14,10 @@ import type {
 import { createLobbyServer } from '../server/server.ts'
 
 test('real clients handle role races, room isolation, reconnect, and invalid requests', async (t) => {
-  const server = createLobbyServer({ choosePowerPath: () => 0 })
+  const server = createLobbyServer({
+    choosePowerPath: () => 0,
+    choosePressureConfiguration: () => 0,
+  })
   server.http.listen(0, '127.0.0.1')
   await once(server.http, 'listening')
   const address = server.http.address()
@@ -153,7 +157,7 @@ test('real clients handle role races, room isolation, reconnect, and invalid req
   const controls = await send(control, { type: 'continue' })
   assert.ok(controls.ok && controls.room?.pressure?.role === 'control')
   assert.equal('readings' in controls.room.pressure, false)
-  assert.equal('safeRange' in controls.room.pressure, false)
+  assert.equal('safeRanges' in controls.room.pressure, false)
   assert.equal(controls.room.power, undefined)
   const gauges = await send(equipment, { type: 'continue' })
   assert.ok(gauges.ok && gauges.room?.pressure?.role === 'equipment')
@@ -164,7 +168,7 @@ test('real clients handle role races, room isolation, reconnect, and invalid req
   })
   const valveRequest: Request = {
     type: 'pressure',
-    action: { type: 'valve', valve: 'intake', open: true },
+    action: { type: 'valve', valve: 'intake', position: 1 },
     actionId: 'valve-first',
     expectedVersion: 0,
   }
@@ -173,11 +177,11 @@ test('real clients handle role races, room isolation, reconnect, and invalid req
   for (const invalid of [
     {
       ...valveRequest,
-      action: { type: 'valve', valve: 'unknown', open: true },
+      action: { type: 'valve', valve: 'unknown', position: 1 },
     },
     {
       ...valveRequest,
-      action: { type: 'valve', valve: 'intake', open: 'true' },
+      action: { type: 'valve', valve: 'intake', position: '1' },
     },
     { ...valveRequest, expectedVersion: '0' },
     { ...valveRequest, actionId: {} },
@@ -198,23 +202,24 @@ test('real clients handle role races, room isolation, reconnect, and invalid req
   assert.ok(valveMoved.ok && valveMoved.room?.pressure?.version === 1)
   const valveRepeated = await send(control, valveRequest)
   assert.ok(valveRepeated.ok && valveRepeated.room?.pressure?.version === 1)
-  await send(control, {
-    type: 'pressure',
-    action: { type: 'valve', valve: 'bypass', open: true },
-    actionId: 'valve-second',
-    expectedVersion: 1,
-  })
-  const pumped = await send(control, {
-    type: 'pressure',
-    action: { type: 'pump' },
-    actionId: 'pump',
-    expectedVersion: 2,
-  })
+  let pumped: Reply = { ok: false, error: 'Not completed' }
+  for (const [index, step] of pressureProcedure.entries()) {
+    if (index > 0)
+      pumped = await send(control, {
+        type: 'pressure',
+        action: step,
+        actionId: `pressure-${index}`,
+        expectedVersion: index,
+      })
+  }
   assert.ok(pumped.ok && pumped.room?.phase === 'pressure-complete')
   assert.ok(privateBroadcasts.length > 0)
   assert.ok(
     privateBroadcasts.every(
-      (value) => !value.includes('readings') && !value.includes('safeRange'),
+      (value) =>
+        !value.includes('readings') &&
+        !value.includes('safeRanges') &&
+        !value.includes('diagram'),
     ),
   )
   const radio = await send(equipment, {

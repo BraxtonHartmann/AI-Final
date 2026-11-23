@@ -1,3 +1,4 @@
+import { drainAirlock } from './pressureProcedure'
 import { solvePower, readPowerProcedure } from './powerProcedure'
 import { expect, test } from '@playwright/test'
 
@@ -13,7 +14,10 @@ test('crew completes all four systems, re-arms after refresh, escapes, and agree
     const errors: string[] = []
     for (const page of [equipment, control])
       page.on('pageerror', (error) => errors.push(error.message))
-    await Promise.all([equipment.goto('/'), control.goto('/')])
+    await Promise.all([
+      equipment.goto('/', { waitUntil: 'domcontentloaded' }),
+      control.goto('/', { waitUntil: 'domcontentloaded' }),
+    ])
     await equipment.getByRole('button', { name: 'Create a room' }).click()
     const code = await equipment.locator('.room-code').innerText()
     await control.getByLabel('Room code').fill(code)
@@ -25,9 +29,7 @@ test('crew completes all four systems, re-arms after refresh, escapes, and agree
     await equipment.getByRole('button', { name: 'Enter station' }).click()
     await solvePower(equipment, control)
     await control.getByRole('button', { name: 'Continue to airlock' }).click()
-    await control.getByRole('button', { name: 'Intake valve' }).click()
-    await control.getByRole('button', { name: 'Bypass valve' }).click()
-    await control.getByRole('button', { name: 'Start drain pump' }).click()
+    await drainAirlock(control, equipment)
     await equipment
       .getByRole('button', { name: 'Continue to transmitter' })
       .click()
@@ -65,6 +67,13 @@ test('crew completes all four systems, re-arms after refresh, escapes, and agree
     await equipment
       .getByRole('button', { name: 'Arm Equipment side', exact: true })
       .click()
+    await expect(
+      control
+        .locator('.crew-list li')
+        .filter({ hasText: 'Equipment side' })
+        .locator('span')
+        .last(),
+    ).toHaveText('Armed')
     await control.getByRole('button', { name: 'Reset keypad and arms' }).click()
     await expect(
       control.getByLabel('Release code', { exact: true }),
@@ -83,13 +92,20 @@ test('crew completes all four systems, re-arms after refresh, escapes, and agree
     await equipment
       .getByRole('button', { name: 'Arm Equipment side', exact: true })
       .click()
+    await expect(
+      control
+        .locator('.crew-list li')
+        .filter({ hasText: 'Equipment side' })
+        .locator('span')
+        .last(),
+    ).toHaveText('Armed')
     await control
       .getByRole('button', { name: 'Arm Control side', exact: true })
       .click()
     await expect(
       control.getByRole('button', { name: 'Release hatch', exact: true }),
     ).toBeEnabled()
-    await equipment.reload()
+    await equipment.reload({ waitUntil: 'domcontentloaded' })
     await expect(
       equipment.getByRole('button', {
         name: 'Arm Equipment side',
@@ -102,6 +118,13 @@ test('crew completes all four systems, re-arms after refresh, escapes, and agree
     await equipment
       .getByRole('button', { name: 'Arm Equipment side', exact: true })
       .click()
+    await expect(
+      control
+        .locator('.crew-list li')
+        .filter({ hasText: 'Equipment side' })
+        .locator('span')
+        .last(),
+    ).toHaveText('Armed')
     for (const page of [equipment, control]) {
       await page.setViewportSize({ width: 375, height: 812 })
       expect(
@@ -117,7 +140,7 @@ test('crew completes all four systems, re-arms after refresh, escapes, and agree
       await expect(
         page.getByRole('heading', { name: 'You escaped.' }),
       ).toBeVisible()
-    await control.reload()
+    await control.reload({ waitUntil: 'domcontentloaded' })
     await expect(
       control.getByRole('heading', { name: 'You escaped.' }),
     ).toBeVisible()

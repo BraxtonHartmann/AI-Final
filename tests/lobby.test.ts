@@ -4,7 +4,7 @@ import { test } from 'node:test'
 import { Lobby } from '../server/lobby.ts'
 
 test('room capacity, role ownership, readiness, and start gates', () => {
-  const lobby = new Lobby(Date.now, false, () => 0)
+  const lobby = new Lobby(Date.now, false, () => 0, () => 0)
   const first = lobby.create('one')
   const second = lobby.join('two', first.session.code)
   assert.throws(() => lobby.join('three', first.session.code), /full/)
@@ -21,7 +21,7 @@ test('room capacity, role ownership, readiness, and start gates', () => {
 })
 
 test('private credentials restore a seat and disconnect resets readiness', () => {
-  const lobby = new Lobby(Date.now, false, () => 0)
+  const lobby = new Lobby(Date.now, false, () => 0, () => 0)
   const first = lobby.create('one')
   lobby.join('two', first.session.code)
   lobby.role('one', 'equipment')
@@ -49,7 +49,7 @@ test('private credentials restore a seat and disconnect resets readiness', () =>
 })
 
 test('role changes invalidate readiness and rooms remain isolated', () => {
-  const lobby = new Lobby(Date.now, false, () => 0)
+  const lobby = new Lobby(Date.now, false, () => 0, () => 0)
   const a = lobby.create('a')
   const b = lobby.create('b')
   lobby.role('a', 'equipment')
@@ -80,7 +80,7 @@ test('expired seats free capacity and inactive rooms expire', () => {
 })
 
 test('puzzle views protect instructions, authorize moves, and deduplicate across reconnect', () => {
-  const lobby = new Lobby(Date.now, false, () => 0)
+  const lobby = new Lobby(Date.now, false, () => 0, () => 0)
   const created = lobby.create('operator')
   const analystSession = lobby.join('analyst', created.room.code).session
   lobby.role('operator', 'equipment')

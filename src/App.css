@@ -1129,3 +1129,148 @@ select:focus-visible {
   border-color: #83e9a5;
   box-shadow: 0 0 15px #83e9a533;
 }
+
+.pressure-stages {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+  list-style: none;
+  margin: 0 0 22px;
+  padding: 0;
+  color: #b4c8ca;
+  font-size: 14px;
+}
+.pressure-stages li {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.pressure-stages li > span {
+  width: 26px;
+  height: 26px;
+  border: 1px solid #65808a;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+}
+.pressure-stages .complete {
+  color: #c4e7d2;
+}
+.pressure-stages .complete > span {
+  border-color: #83e9a5;
+}
+.pressure-stages [aria-current] {
+  color: #e6f0ed;
+}
+.pressure-stage-label {
+  font-size: 16px;
+  margin-bottom: 20px;
+}
+.position-valve {
+  min-width: 0;
+  margin: 0;
+  border: 1px solid #65808a;
+  border-radius: 4px;
+  background: #0a2028;
+  padding: 12px 16px 20px;
+}
+.position-valve legend {
+  padding: 0 12px;
+  font-size: 32px;
+  color: #c4e7d2;
+}
+.position-valve .valve-wheel {
+  margin: 12px auto 25px;
+}
+.position-1 {
+  transform: rotate(45deg);
+}
+.position-2 {
+  transform: rotate(90deg);
+  border-color: #b8e0c7;
+}
+.valve-positions {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+.valve-positions button {
+  padding: 8px 4px;
+  font-size: 13px;
+}
+.valve-positions [aria-pressed='true'] {
+  background: #b8e0c7;
+  color: #102c2b;
+  border-color: #b8e0c7;
+}
+.pressure-puzzle .gauge-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.pressure-puzzle .pressure-gauge {
+  padding: 22px;
+  min-width: 0;
+}
+.pressure-puzzle .gauge-reading {
+  font-size: 48px;
+}
+.gauge-target {
+  font-size: 13px;
+  color: #c4e7d2;
+  margin: 0 0 18px;
+}
+.pipe-diagram {
+  margin-top: 30px;
+  background: #0a2028;
+  border: 1px solid #65808a;
+  padding: 24px;
+}
+.pipe-diagram h4 {
+  font-size: 20px;
+  margin: 0;
+}
+.pipe-diagram p {
+  color: #b4c8ca;
+  font-size: 14px;
+}
+.pipe-diagram table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: center;
+}
+.pipe-diagram caption {
+  text-align: left;
+  color: #b4c8ca;
+  font-size: 13px;
+  padding-bottom: 15px;
+}
+.pipe-diagram td,
+.pipe-diagram th {
+  border-bottom: 1px solid #35515a;
+  padding: 10px 6px;
+}
+.pipe-diagram tbody th {
+  font-size: 25px;
+  font-weight: 400;
+}
+.pipe-diagram thead th {
+  color: #b4c8ca;
+  font-size: 13px;
+}
+@media (max-width: 850px) {
+  .pressure-puzzle .valve-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+@media (max-width: 650px) {
+  .pressure-puzzle .gauge-grid,
+  .pressure-puzzle .valve-grid {
+    grid-template-columns: 1fr;
+  }
+  .pipe-diagram {
+    padding: 18px;
+  }
+  .pressure-puzzle .puzzle-heading {
+    flex-wrap: wrap;
+    margin-bottom: 20px;
+  }
+}

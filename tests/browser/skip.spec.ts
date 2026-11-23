@@ -9,7 +9,10 @@ test('development tools move both players directly to any puzzle after roles are
   try {
     const equipment = await first.newPage()
     const control = await second.newPage()
-    await Promise.all([equipment.goto('/'), control.goto('/')])
+    await Promise.all([
+      equipment.goto('/', { waitUntil: 'domcontentloaded' }),
+      control.goto('/', { waitUntil: 'domcontentloaded' }),
+    ])
     await equipment.getByRole('button', { name: 'Create a room' }).click()
     await expect(
       equipment.getByRole('button', { name: 'Skip to puzzle', exact: true }),

@@ -13,7 +13,11 @@ test('two browsers join, choose roles, recover after refresh, and enter together
     const errors: string[] = []
     for (const page of [a, b, c])
       page.on('pageerror', (error) => errors.push(error.message))
-    await Promise.all([a.goto('/'), b.goto('/'), c.goto('/')])
+    await Promise.all([
+      a.goto('/', { waitUntil: 'domcontentloaded' }),
+      b.goto('/', { waitUntil: 'domcontentloaded' }),
+      c.goto('/', { waitUntil: 'domcontentloaded' }),
+    ])
     await a.getByRole('button', { name: 'Create a room' }).click()
     const code = await a.locator('.room-code').innerText()
     await expect(
@@ -31,7 +35,7 @@ test('two browsers join, choose roles, recover after refresh, and enter together
     ).toBeDisabled()
     await b.getByRole('button', { name: 'Control room analyst' }).click()
     await a.getByRole('button', { name: 'Ready up' }).click()
-    await a.reload()
+    await a.reload({ waitUntil: 'domcontentloaded' })
     await expect(a.locator('.room-code')).toHaveText(code)
     await expect(
       a.getByRole('button', { name: 'Equipment operator' }),
@@ -62,7 +66,7 @@ test('entry form supports keyboard input and a narrow viewport', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 375, height: 812 })
-  await page.goto('/')
+  await page.goto('/', { waitUntil: 'domcontentloaded' })
   await expect(
     page.getByRole('button', { name: 'Create a room' }),
   ).toBeEnabled()

@@ -10,7 +10,10 @@ test('symbol-only power uses two private blocks, on/off loops, a completion lamp
   try {
     const operator = await first.newPage()
     const analyst = await second.newPage()
-    await Promise.all([operator.goto('/'), analyst.goto('/')])
+    await Promise.all([
+      operator.goto('/', { waitUntil: 'domcontentloaded' }),
+      analyst.goto('/', { waitUntil: 'domcontentloaded' }),
+    ])
     await operator.getByRole('button', { name: 'Create a room' }).click()
     await analyst
       .getByLabel('Room code')
@@ -51,7 +54,7 @@ test('symbol-only power uses two private blocks, on/off loops, a completion lamp
     await expect(
       operator.getByLabel('Power lamp: red, awaiting sequence'),
     ).toBeVisible()
-    await operator.reload()
+    await operator.reload({ waitUntil: 'domcontentloaded' })
     expect(await readPowerProcedure(analyst)).toEqual(labels)
     await expect(
       operator.getByRole('button', { name: `${labels[0]} switch` }),

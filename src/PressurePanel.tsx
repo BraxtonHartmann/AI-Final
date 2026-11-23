@@ -1,6 +1,11 @@
 import { useEffect, useRef } from 'react'
 import { valves } from '../shared/protocol'
-import type { PressureAction, PressureView, Request } from '../shared/protocol'
+import type {
+  PressureAction,
+  PressureView,
+  Request,
+  ValvePosition,
+} from '../shared/protocol'
 
 interface Props {
   pressure: PressureView
@@ -8,6 +13,8 @@ interface Props {
   partnerConnected: boolean
   send: (request: Request) => Promise<void>
 }
+const positionNames = ['Closed', 'Half', 'Full']
+const stageNames = ['Equalize inner chambers', 'Prepare outer airlock']
 
 export function PressurePanel({
   pressure,
@@ -18,7 +25,7 @@ export function PressurePanel({
   const heading = useRef<HTMLHeadingElement>(null)
   useEffect(() => {
     heading.current?.focus()
-  }, [pressure.status])
+  }, [pressure.status, pressure.stage])
   const drained = pressure.status === 'drained'
   const locked = disabled || !partnerConnected || drained
   function act(action: PressureAction) {
@@ -29,7 +36,6 @@ export function PressurePanel({
       expectedVersion: pressure.version,
     })
   }
-
   return (
     <div className="power-puzzle pressure-puzzle">
       <div className="puzzle-heading">
@@ -48,6 +54,25 @@ export function PressurePanel({
           {drained ? 'Drained' : 'Sealed'}
         </span>
       </div>
+      <ol className="pressure-stages" aria-label="Pressure stage progress">
+        {stageNames.map((name, index) => (
+          <li
+            key={name}
+            className={index < pressure.stage || drained ? 'complete' : ''}
+            aria-current={
+              !drained && pressure.stage === index ? 'step' : undefined
+            }
+          >
+            <span aria-hidden="true">
+              {index < pressure.stage || drained ? '✓' : index + 1}
+            </span>
+            {name}
+          </li>
+        ))}
+      </ol>
+      <p className="pressure-stage-label">
+        Stage {pressure.stage + 1} of 2 · {stageNames[pressure.stage]}
+      </p>
       {!partnerConnected && (
         <p className="notice" role="status">
           Your partner is reconnecting. Valve controls will resume when both of
@@ -60,7 +85,9 @@ export function PressurePanel({
       >
         {drained
           ? 'Airlock drained. The passage to the transmitter is clear.'
-          : 'Balance both chambers before starting the drain pump.'}
+          : pressure.stage === 0
+            ? 'Balance all three inner chambers, then run the pump to open the outer circuit.'
+            : 'The outer circuit has changed the pressure load and target bands. Balance all three chambers again, then run the pump to drain the airlock.'}
       </div>
       <div className="puzzle-workspace">
         {pressure.role === 'control' ? (
@@ -68,35 +95,50 @@ export function PressurePanel({
             <div className="panel-instructions">
               <h4>Valve controls</h4>
               <p>
-                It's your turn to operate. Your partner has the gauges. Each
-                valve affects both chambers. Tell them what you change and ask
-                how the pressure responds.
+                Your partner has the gauges and pipe diagram. Each valve affects
+                two chambers. Report its symbol and position, then coordinate
+                one adjustment at a time.
               </p>
             </div>
-            <div
-              className="valve-grid"
-              role="group"
-              aria-label="Pressure valves"
-            >
+            <div className="valve-grid" aria-label="Pressure valves">
               {valves.map((valve) => {
-                const open = pressure.valves[valve.id]
+                const position = pressure.valves[valve.id]
                 return (
-                  <button
+                  <fieldset
+                    className="position-valve"
                     key={valve.id}
-                    className={`valve-control ${open ? 'open' : ''}`}
                     aria-label={`${valve.label} valve`}
-                    aria-pressed={open}
-                    disabled={locked}
-                    onClick={() =>
-                      act({ type: 'valve', valve: valve.id, open: !open })
-                    }
                   >
-                    <span className="valve-wheel" aria-hidden="true">
+                    <legend>
+                      <span aria-hidden="true">{valve.symbol}</span>
+                    </legend>
+                    <div
+                      className={`valve-wheel position-${position}`}
+                      aria-hidden="true"
+                    >
                       <span />
-                    </span>
-                    <strong>{valve.label}</strong>
-                    <span>{open ? 'Open' : 'Closed'}</span>
-                  </button>
+                    </div>
+                    <div className="valve-positions">
+                      {positionNames.map((label, value) => (
+                        <button
+                          type="button"
+                          className="secondary"
+                          key={label}
+                          aria-pressed={position === value}
+                          disabled={locked}
+                          onClick={() =>
+                            act({
+                              type: 'valve',
+                              valve: valve.id,
+                              position: value as ValvePosition,
+                            })
+                          }
+                        >
+                          {label}
+                        </button>
+                      ))}
+                    </div>
+                  </fieldset>
                 )
               })}
             </div>
@@ -106,19 +148,19 @@ export function PressurePanel({
                 disabled={locked}
                 onClick={() => act({ type: 'reset' })}
               >
-                Reset valves
+                Reset stage
               </button>
               <button
                 className="primary"
                 disabled={locked}
                 onClick={() => act({ type: 'pump' })}
               >
-                Start drain pump
+                Run pump
               </button>
             </div>
             <p className="field-help">
-              The pump has a safety interlock. Ask your partner to confirm both
-              chambers are ready.
+              Ask your partner to confirm all three gauges are safe before
+              pumping. Reset restores this stage's starting valve positions.
             </p>
           </>
         ) : (
@@ -126,27 +168,21 @@ export function PressurePanel({
             <div className="panel-instructions">
               <h4>Pressure gauges</h4>
               <p>
-                It's your turn to guide. Your partner operates the valves. Read
-                out both pressures after each change, then tell them when it is
-                safe to start the pump.
-              </p>
-              <p id="safe-pressure">
-                Safe range for both chambers —{' '}
-                <strong>
-                  {pressure.safeRange[0]}–{pressure.safeRange[1]} kPa
-                </strong>
-                .
+                Your partner operates the valves. Read all three gauges and
+                their target bands. Use the pipe diagram to suggest changes,
+                then confirm the result before the next move.
               </p>
             </div>
             <div className="gauge-grid" aria-live="polite" aria-atomic="true">
               {pressure.readings.map((reading, index) => {
+                const [low, high] = pressure.safeRanges[index]
                 const condition =
-                  reading < pressure.safeRange[0]
+                  reading < low
                     ? 'Below safe range'
-                    : reading > pressure.safeRange[1]
+                    : reading > high
                       ? 'Above safe range'
                       : 'In safe range'
-                const label = index === 0 ? 'Chamber A' : 'Chamber B'
+                const label = `Chamber ${String.fromCharCode(65 + index)}`
                 return (
                   <div
                     className={`pressure-gauge ${condition === 'In safe range' ? 'safe' : ''}`}
@@ -157,16 +193,19 @@ export function PressurePanel({
                       {reading}
                       <span> kPa</span>
                     </p>
+                    <p className="gauge-target" id={`range-${index}`}>
+                      Target {low}–{high} kPa
+                    </p>
                     <meter
                       id={`gauge-${index}`}
                       min={0}
                       max={100}
-                      low={pressure.safeRange[0]}
-                      high={pressure.safeRange[1]}
-                      optimum={50}
+                      low={low}
+                      high={high}
+                      optimum={(low + high) / 2}
                       value={reading}
                       aria-valuetext={`${reading} kPa. ${condition}.`}
-                      aria-describedby="safe-pressure"
+                      aria-describedby={`range-${index}`}
                     />
                     <div className="gauge-scale" aria-hidden="true">
                       <span>0</span>
@@ -178,6 +217,46 @@ export function PressurePanel({
                 )
               })}
             </div>
+            <section className="pipe-diagram" aria-labelledby="pipe-title">
+              <h4 id="pipe-title">Pipe diagram</h4>
+              <p>
+                Each step from Closed → Half or Half → Full changes pressure by
+                the amounts below. Closing reverses the change.
+              </p>
+              <table aria-label="Pressure change per valve notch">
+                <caption>Pressure change per notch · kPa</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Valve</th>
+                    <th scope="col">A</th>
+                    <th scope="col">B</th>
+                    <th scope="col">C</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {pressure.diagram.map((pipe) => {
+                    const valve = valves.find(
+                      (entry) => entry.id === pipe.valve,
+                    )!
+                    return (
+                      <tr key={pipe.valve} aria-label={`${valve.label} pipe`}>
+                        <th scope="row">
+                          <span role="img" aria-label={valve.label}>
+                            {valve.symbol}
+                          </span>
+                        </th>
+                        {pipe.effects.map((effect, index) => (
+                          <td key={index}>
+                            {effect > 0 ? '+' : ''}
+                            {effect}
+                          </td>
+                        ))}
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
+            </section>
           </>
         )}
       </div>

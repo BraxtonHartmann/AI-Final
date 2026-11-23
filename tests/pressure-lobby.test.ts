@@ -1,10 +1,16 @@
+import { pressureProcedure } from './helpers/pressure.ts'
 import { restorePower } from './helpers/power.ts'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { Lobby } from '../server/lobby.ts'
 
 function crew() {
-  const lobby = new Lobby(Date.now, false, () => 0)
+  const lobby = new Lobby(
+    Date.now,
+    false,
+    () => 0,
+    () => 0,
+  )
   const equipment = lobby.create('equipment')
   const control = lobby.join('control', equipment.room.code)
   lobby.role('equipment', 'equipment')
@@ -32,7 +38,7 @@ test('pressure follows power, reverses operating roles, and filters each view', 
   assert.ok(
     controls?.role === 'control' &&
       !('readings' in controls) &&
-      !('safeRange' in controls),
+      !('safeRanges' in controls),
   )
   assert.ok(
     current.pressure?.role === 'equipment' && !('valves' in current.pressure),
@@ -67,7 +73,7 @@ test('pressure deduplication, resets, disconnects, completion, and leave preserv
   const action = {
     type: 'valve' as const,
     valve: 'intake' as const,
-    open: true,
+    position: 1 as const,
   }
   const moved = lobby.pressure('control', action, 'first', 0)
   assert.equal(
@@ -85,7 +91,7 @@ test('pressure deduplication, resets, disconnects, completion, and leave preserv
   lobby.pressure('control', { type: 'reset' }, 'reset', 1)
   const retryAfterReset = lobby.pressure('control', action, 'first', 0)
   assert.ok(retryAfterReset.pressure?.role === 'control')
-  assert.equal(retryAfterReset.pressure.valves.intake, false)
+  assert.equal(retryAfterReset.pressure.valves.intake, 0)
   lobby.disconnect('equipment')
   assert.throws(
     () => lobby.pressure('control', action, 'paused', 2),
@@ -97,7 +103,7 @@ test('pressure deduplication, resets, disconnects, completion, and leave preserv
     equipment.session.token,
   )
   assert.ok(returned.room.pressure?.role === 'equipment')
-  assert.deepEqual(returned.room.pressure.readings, [80, 20])
+  assert.deepEqual(returned.room.pressure.readings, [46, 18, 60])
   lobby.pressure('control', action, 'intake', 2)
   lobby.disconnect('control')
   const restored = lobby.resume(
@@ -109,26 +115,20 @@ test('pressure deduplication, resets, disconnects, completion, and leave preserv
     restored.room.pressure?.role === 'control' &&
       restored.room.pressure.valves.intake,
   )
-  lobby.pressure(
-    'control-returned',
-    { type: 'valve', valve: 'bypass', open: true },
-    'bypass',
-    3,
-  )
-  const complete = lobby.pressure(
-    'control-returned',
-    { type: 'pump' },
-    'pump',
-    4,
-  )
+  for (const [index, step] of pressureProcedure.entries()) {
+    if (index > 0)
+      lobby.pressure('control-returned', step, `remaining-${index}`, index + 2)
+  }
+  const complete = lobby.view(equipment.room.code, 'control-returned')
   assert.equal(complete.phase, 'pressure-complete')
   assert.equal(
-    lobby.pressure('control-returned', { type: 'pump' }, 'pump', 4).phase,
+    lobby.pressure('control-returned', { type: 'pump' }, 'remaining-13', 15)
+      .phase,
     'pressure-complete',
   )
   assert.equal(lobby.continue('equipment-returned').phase, 'pressure-complete')
   assert.throws(
-    () => lobby.pressure('control-returned', { type: 'reset' }, 'done', 5),
+    () => lobby.pressure('control-returned', { type: 'reset' }, 'done', 16),
     /drained/,
   )
   lobby.leave('control-returned')

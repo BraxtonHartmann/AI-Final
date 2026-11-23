@@ -22,6 +22,7 @@ import {
 } from './power.ts'
 import {
   completedPressure,
+  nextPressureConfiguration,
   applyPressureAction,
   initialPressure,
   pressureView,
@@ -70,16 +71,19 @@ export class Lobby {
   private connections = new Map<string, string>()
   private now: () => number
   private allowPuzzleSkip: boolean
+  private choosePressureConfiguration: (previous: number) => number
   private choosePowerPath: (previous: number) => number
 
   constructor(
     now = Date.now,
     allowPuzzleSkip = false,
     choosePowerPath = nextPowerPath,
+    choosePressureConfiguration = nextPressureConfiguration,
   ) {
     this.now = now
     this.allowPuzzleSkip = allowPuzzleSkip
     this.choosePowerPath = choosePowerPath
+    this.choosePressureConfiguration = choosePressureConfiguration
   }
 
   private room(code: string) {
@@ -197,7 +201,7 @@ export class Lobby {
       players: [],
       updatedAt: this.now(),
       power: initialPower(this.choosePowerPath(-1)),
-      pressure: initialPressure(),
+      pressure: initialPressure(this.choosePressureConfiguration(-1)),
       transmitter: initialTransmitter(),
       actions: new Map(),
     }
@@ -285,6 +289,9 @@ export class Lobby {
     }
     room.phase = 'power'
     room.power = initialPower(this.choosePowerPath(room.power.path))
+    room.pressure = initialPressure(
+      this.choosePressureConfiguration(room.pressure.configuration),
+    )
     this.resetPuzzles(room)
     this.changed(room)
     return this.view(room.code, socketId)
@@ -356,7 +363,7 @@ export class Lobby {
 
   private resetPuzzles(room: Room) {
     room.power = initialPower(room.power.path)
-    room.pressure = initialPressure()
+    room.pressure = initialPressure(room.pressure.configuration)
     room.transmitter = initialTransmitter()
     room.hatch = initialHatch()
     room.replay = { equipment: false, control: false }
@@ -441,9 +448,13 @@ export class Lobby {
       )
     this.returnToLobby(room)
     room.power = initialPower(this.choosePowerPath(room.power.path))
+    room.pressure = initialPressure(
+      this.choosePressureConfiguration(room.pressure.configuration),
+    )
     const index = ['power', 'pressure', 'transmitter', 'hatch'].indexOf(target)
     if (index > 0) room.power = completedPower(room.power.path)
-    if (index > 1) room.pressure = completedPressure()
+    if (index > 1)
+      room.pressure = completedPressure(room.pressure.configuration)
     if (index > 2) room.transmitter = completedTransmitter()
     room.phase = target
     this.changed(room)

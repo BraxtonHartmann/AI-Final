@@ -99,3 +99,41 @@ test('new testing runs choose different procedures while resets preserve the sel
     previous = procedure
   }
 })
+
+test('random pressure starts change between runs and remain stable on reset', () => {
+  const lobby = new Lobby(Date.now, true)
+  const equipment = lobby.create('equipment')
+  lobby.join('control', equipment.room.code)
+  lobby.role('equipment', 'equipment')
+  lobby.role('control', 'control')
+  let previous = ''
+  for (let run = 0; run < 6; run++) {
+    const current = lobby.skip(
+      'control',
+      'pressure',
+      lobby.view(equipment.room.code).runId,
+    )
+    assert.ok(current.pressure?.role === 'control')
+    const gauges = lobby.view(equipment.room.code, 'equipment').pressure
+    assert.ok(gauges?.role === 'equipment')
+    const configuration = JSON.stringify({
+      valves: current.pressure.valves,
+      readings: gauges.readings,
+    })
+    if (previous) assert.notEqual(configuration, previous)
+    lobby.pressure('control', { type: 'reset' }, 'reset', 0, current.runId)
+    const resetControl = lobby.view(equipment.room.code, 'control').pressure
+    const resetGauges = lobby.view(equipment.room.code, 'equipment').pressure
+    assert.ok(
+      resetControl?.role === 'control' && resetGauges?.role === 'equipment',
+    )
+    assert.equal(
+      JSON.stringify({
+        valves: resetControl.valves,
+        readings: resetGauges.readings,
+      }),
+      configuration,
+    )
+    previous = configuration
+  }
+})

@@ -1,3 +1,4 @@
+import { drainAirlock } from './pressureProcedure'
 import { solvePower } from './powerProcedure'
 import { expect, test } from '@playwright/test'
 
@@ -13,7 +14,10 @@ test('crew reaches rescue through private chart guidance and recovers radio sett
     const errors: string[] = []
     for (const page of [equipment, control])
       page.on('pageerror', (error) => errors.push(error.message))
-    await Promise.all([equipment.goto('/'), control.goto('/')])
+    await Promise.all([
+      equipment.goto('/', { waitUntil: 'domcontentloaded' }),
+      control.goto('/', { waitUntil: 'domcontentloaded' }),
+    ])
     await equipment.getByRole('button', { name: 'Create a room' }).click()
     const code = await equipment.locator('.room-code').innerText()
     await control.getByLabel('Room code').fill(code)
@@ -25,9 +29,7 @@ test('crew reaches rescue through private chart guidance and recovers radio sett
     await equipment.getByRole('button', { name: 'Enter station' }).click()
     await solvePower(equipment, control)
     await control.getByRole('button', { name: 'Continue to airlock' }).click()
-    await control.getByRole('button', { name: 'Intake valve' }).click()
-    await control.getByRole('button', { name: 'Bypass valve' }).click()
-    await control.getByRole('button', { name: 'Start drain pump' }).click()
+    await drainAirlock(control, equipment)
     await equipment
       .getByRole('button', { name: 'Continue to transmitter' })
       .click()
@@ -78,7 +80,7 @@ test('crew reaches rescue through private chart guidance and recovers radio sett
     await expect(equipment.getByLabel('Applied radio settings')).toContainText(
       '7314',
     )
-    await equipment.reload()
+    await equipment.reload({ waitUntil: 'domcontentloaded' })
     await expect(
       equipment.getByLabel('Frequency', { exact: true }),
     ).toHaveValue('5600')
@@ -88,7 +90,7 @@ test('crew reaches rescue through private chart guidance and recovers radio sett
     await expect(
       equipment.getByLabel('Signal code', { exact: true }),
     ).toHaveValue('7314')
-    await control.reload()
+    await control.reload({ waitUntil: 'domcontentloaded' })
     await expect(
       control.getByRole('region', { name: 'Rescue channel' }),
     ).toBeVisible()
@@ -102,7 +104,7 @@ test('crew reaches rescue through private chart guidance and recovers radio sett
     await expect(
       equipment.getByRole('button', { name: 'Reset radio' }),
     ).toBeDisabled()
-    await control.reload()
+    await control.reload({ waitUntil: 'domcontentloaded' })
     await expect(
       control.getByRole('heading', { name: 'Third system restored.' }),
     ).toBeVisible()

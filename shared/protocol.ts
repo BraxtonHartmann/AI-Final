@@ -51,29 +51,38 @@ export type TransmitterView = {
 )
 
 export const valves = [
-  { id: 'intake', label: 'Intake' },
-  { id: 'bypass', label: 'Bypass' },
-  { id: 'return', label: 'Return' },
+  { id: 'intake', label: 'Triangle', symbol: '△' },
+  { id: 'bypass', label: 'Circle', symbol: '○' },
+  { id: 'return', label: 'Diamond', symbol: '◇' },
+  { id: 'vent', label: 'Square', symbol: '□' },
+  { id: 'crossfeed', label: 'Waves', symbol: '≈' },
+  { id: 'reserve', label: 'Star', symbol: '✳' },
 ] as const
 export type ValveId = (typeof valves)[number]['id']
+export type ValvePosition = 0 | 1 | 2
 export type PressureAction =
-  | { type: 'valve'; valve: ValveId; open: boolean }
+  | { type: 'valve'; valve: ValveId; position: ValvePosition }
   | { type: 'pump' }
   | { type: 'reset' }
 export interface PressureState {
   status: 'active' | 'drained'
-  valves: Record<ValveId, boolean>
+  stage: 0 | 1
+  configuration: number
+  valves: Record<ValveId, ValvePosition>
+  checkpoint: Record<ValveId, ValvePosition>
   version: number
 }
 export type PressureView = {
   status: PressureState['status']
+  stage: PressureState['stage']
   version: number
 } & (
-  | { role: 'control'; valves: Record<ValveId, boolean> }
+  | { role: 'control'; valves: Record<ValveId, ValvePosition> }
   | {
       role: 'equipment'
-      readings: [number, number]
-      safeRange: [number, number]
+      readings: [number, number, number]
+      safeRanges: [number, number][]
+      diagram: { valve: ValveId; effects: [number, number, number] }[]
     }
 )
 

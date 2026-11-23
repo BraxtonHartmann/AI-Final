@@ -111,11 +111,17 @@ function parseActionRequest(value: unknown): Request {
         if (
           action.type === 'valve' &&
           valve &&
-          typeof action.open === 'boolean'
+          (action.position === 0 ||
+            action.position === 1 ||
+            action.position === 2)
         )
           return {
             type: 'pressure',
-            action: { type: 'valve', valve: valve.id, open: action.open },
+            action: {
+              type: 'valve',
+              valve: valve.id,
+              position: action.position,
+            },
             ...metadata,
           }
         break
@@ -212,6 +218,7 @@ export function createLobbyServer(
   options: {
     allowPuzzleSkip?: boolean
     choosePowerPath?: (previous: number) => number
+    choosePressureConfiguration?: (previous: number) => number
   } = {},
 ) {
   const http = createServer((request, response) => {
@@ -242,6 +249,7 @@ export function createLobbyServer(
     Date.now,
     options.allowPuzzleSkip ?? false,
     options.choosePowerPath,
+    options.choosePressureConfiguration,
   )
   const budgets = new Map<string, { count: number; since: number }>()
 

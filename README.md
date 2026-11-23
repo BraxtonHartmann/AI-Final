@@ -50,11 +50,16 @@ The server enforces this development capability. Production startup and the defa
 
 ## Second puzzle walkthrough
 
-Responsibilities swap. The control room gets **Intake**, **Bypass**, and **Return** valve controls plus the drain pump. The equipment room gets two pressure gauges and their safe range. Each player supplies information the other needs.
+Control operates six symbol-marked valves, each with **Closed**, **Half**, and **Full** positions. Equipment reads three gauges, each chamber's safe band, and a private pipe diagram showing pressure change per valve notch. Each valve affects two chambers, so players coordinate adjustments and observe all three results.
 
-The gauges start at 80/20 kPa. Both must read 45–55 kPa before the pump can run. Opening Intake changes the pressures to 60/30. Opening Bypass as well produces 50/50. Leave Return closed, then choose **Start drain pump**. An unsafe pump attempt displays an interlock error and preserves the state. Valves can be opened or closed, and **Reset valves** restores the initial configuration while keeping power restored. A temporary disconnect pauses controls, and refreshing either browser restores the current puzzle view.
+1. **Equalize inner chambers.** Bring all three gauges into 47–53 kPa, then choose **Run pump**.
+2. **Prepare outer airlock.** The outer circuit changes the pressure load. Bring A into 50–54, B into 55–59, and C into 52–56 kPa, then run the pump again.
 
-Both players see a drainage-complete outcome. Choose **Continue to transmitter** to begin the third puzzle.
+There are six randomized starting configurations with different valve positions and pressure loads. Each new run uses a different configuration from the preceding one. All configurations have validated solutions. Closing reverses a valve's contribution, and pressure changes only when a setting or stage changes.
+
+**Reset stage** restores the current stage's starting settings. During stage two, it returns to the accepted first-stage configuration and preserves that completed stage. Refresh restores the current stage and valve settings. Both players must remain connected to operate controls. An unsafe pump attempt produces an interlock message and preserves progress.
+
+After both stages are complete, choose **Continue to transmitter**.
 
 ## Third puzzle walkthrough
 
@@ -79,7 +84,7 @@ Run identifiers rotate when a run resets through replay, leaving, or seat expira
 | Puzzle | Equipment room | Control room |
 | --- | --- | --- |
 | Restore power | Operate breakers | Read wiring diagram |
-| Drain the airlock | Read pressure gauges | Operate valves and pump |
+| Drain the airlock | Read three gauges and pipe diagram | Operate six three-position valves and pump |
 | Send a distress signal | Operate transmitter | Read transmission chart |
 | Release the hatch | Read status and maintenance instructions | Operate keypad and release |
 
@@ -118,7 +123,7 @@ npm audit
 
 The build checks frontend and backend TypeScript and produces frontend assets in dist. Production serving and deployment are pending. To preview the built frontend, start the backend with `CLIENT_ORIGIN=http://localhost:4173 npm run dev:server` in one terminal and run `npm run preview` in another. Stop the development backend first so port 3001 is available.
 
-Rule tests cover capacity, role ownership, ready/start gates, private recovery, readiness reset, expiration, and room isolation. Transport tests connect actual Socket.IO clients to verify competing role claims, unauthorized actions, malformed requests, and credential-based seat recovery. Power tests cover the twelve-action solution, on/off loops, wrong inputs, reset, hidden progress, private instruction blocks, stale requests, duplicate actions, partner disconnection, and refresh recovery. Pressure tests also enumerate all eight valve configurations and verify reversal, safe pumping, transition gates, alternating role permissions, private views, resets, reconnects, and completion. Transmitter tests verify exact rescue settings, unanswered attempts, resets, private chart delivery, stage gates, malformed settings, duplicate IDs, stale versions, and reconnect recovery. Hatch and replay tests cover code rejection, authorization, individual arming, premature release, disconnect disarming, private manual delivery, replay cancellation and agreement, and stale requests from a completed run. Playwright tests exercise the lobby and all four puzzles in separate Chromium contexts, reject a third player, synchronize outcomes, verify a replay can start again, and check keyboard interaction and narrow-screen overflow.
+Rule tests cover capacity, role ownership, ready/start gates, private recovery, readiness reset, expiration, and room isolation. Transport tests connect actual Socket.IO clients to verify competing role claims, unauthorized actions, malformed requests, and credential-based seat recovery. Power tests cover the twelve-action solution, on/off loops, wrong inputs, reset, hidden progress, private instruction blocks, stale requests, duplicate actions, partner disconnection, and refresh recovery. Pressure tests enumerate all 729 valve settings for both stages of all six configurations, verify bounded readings and solvability, and check safe pumping, checkpoint reset, randomized starts, private views, reconnects, and completion. Transmitter tests verify exact rescue settings, unanswered attempts, resets, private chart delivery, stage gates, malformed settings, duplicate IDs, stale versions, and reconnect recovery. Hatch and replay tests cover code rejection, authorization, individual arming, premature release, disconnect disarming, private manual delivery, replay cancellation and agreement, and stale requests from a completed run. Playwright tests exercise the lobby and all four puzzles in separate Chromium contexts, reject a third player, synchronize outcomes, verify a replay can start again, and check keyboard interaction and narrow-screen overflow.
 
 Automated checks are AI-run evidence. Project-owner code review, keyboard and screen-reader review, and manual Chrome/Firefox/Safari verification remain to be recorded. The complete accessibility and security reviews described in SPEC.md remain capstone milestones.
 

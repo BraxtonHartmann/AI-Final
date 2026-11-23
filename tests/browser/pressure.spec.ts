@@ -1,9 +1,11 @@
+import { balancePressure } from './pressureProcedure'
 import { solvePower } from './powerProcedure'
 import { expect, test } from '@playwright/test'
 
 test('crew swaps controls, balances pressure, and drains the airlock with recovery', async ({
   browser,
 }) => {
+  test.setTimeout(60_000)
   const equipmentContext = await browser.newContext()
   const controlContext = await browser.newContext()
   try {
@@ -12,7 +14,10 @@ test('crew swaps controls, balances pressure, and drains the airlock with recove
     const errors: string[] = []
     for (const page of [equipment, control])
       page.on('pageerror', (error) => errors.push(error.message))
-    await Promise.all([equipment.goto('/'), control.goto('/')])
+    await Promise.all([
+      equipment.goto('/', { waitUntil: 'domcontentloaded' }),
+      control.goto('/', { waitUntil: 'domcontentloaded' }),
+    ])
     await equipment.getByRole('button', { name: 'Create a room' }).click()
     const code = await equipment.locator('.room-code').innerText()
     await control.getByLabel('Room code').fill(code)
@@ -31,75 +36,102 @@ test('crew swaps controls, balances pressure, and drains the airlock with recove
       equipment.getByRole('heading', { name: 'Pressure gauges' }),
     ).toBeVisible()
     await expect(control.getByRole('meter')).toHaveCount(0)
+    await expect(equipment.getByRole('meter')).toHaveCount(3)
     await expect(
-      equipment.getByRole('button', { name: 'Intake valve' }),
+      equipment.getByRole('table', { name: 'Pressure change per valve notch' }),
+    ).toBeVisible()
+    await expect(control.getByRole('table')).toHaveCount(0)
+    await expect(
+      equipment.getByRole('button', { name: 'Half', exact: true }),
     ).toHaveCount(0)
-    await expect(equipment.getByLabel('Chamber A')).toHaveAttribute(
-      'value',
-      '80',
-    )
-    await expect(equipment.getByLabel('Chamber B')).toHaveAttribute(
-      'value',
-      '20',
-    )
-    await control.getByRole('button', { name: 'Start drain pump' }).click()
+    await expect(control.getByRole('group', { name: /valve$/ })).toHaveCount(6)
+    const initialReadings = await equipment
+      .getByRole('meter')
+      .evaluateAll((elements) =>
+        elements.map((element) => (element as HTMLMeterElement).value),
+      )
+    await control.getByRole('button', { name: 'Run pump', exact: true }).click()
     await expect(control.getByRole('alert')).toContainText('interlock')
-    await control.getByRole('button', { name: 'Return valve' }).click()
-    await expect(equipment.getByLabel('Chamber A')).toHaveAttribute(
-      'value',
-      '95',
-    )
-    await control.getByRole('button', { name: 'Return valve' }).click()
-    await expect(equipment.getByLabel('Chamber A')).toHaveAttribute(
-      'value',
-      '80',
-    )
-    await control.getByRole('button', { name: 'Intake valve' }).focus()
-    await control.getByRole('button', { name: 'Intake valve' }).press('Space')
-    await expect(equipment.getByLabel('Chamber A')).toHaveAttribute(
-      'value',
-      '60',
-    )
-    await control.getByRole('button', { name: 'Reset valves' }).click()
-    await expect(equipment.getByLabel('Chamber A')).toHaveAttribute(
-      'value',
-      '80',
-    )
+    const triangle = control.getByRole('group', {
+      name: 'Triangle valve',
+      exact: true,
+    })
+    const initialPosition = await triangle
+      .getByRole('button', { pressed: true })
+      .innerText()
+    const otherPosition = initialPosition === 'Full' ? 'Half' : 'Full'
+    await triangle
+      .getByRole('button', { name: otherPosition, exact: true })
+      .press('Enter')
+    await control.getByRole('button', { name: 'Reset stage' }).click()
     await expect(
-      control.getByRole('button', { name: 'Intake valve' }),
-    ).toHaveAttribute('aria-pressed', 'false')
-    await control.getByRole('button', { name: 'Intake valve' }).click()
-    await control.reload()
-    await expect(
-      control.getByRole('button', { name: 'Intake valve' }),
+      triangle.getByRole('button', { name: initialPosition, exact: true }),
     ).toHaveAttribute('aria-pressed', 'true')
-    await equipment.reload()
-    await expect(equipment.getByLabel('Chamber A')).toHaveAttribute(
-      'value',
-      '60',
+    await expect
+      .poll(async () =>
+        equipment
+          .getByRole('meter')
+          .evaluateAll((elements) =>
+            elements.map((element) => (element as HTMLMeterElement).value),
+          ),
+      )
+      .toEqual(initialReadings)
+    await balancePressure(control, equipment)
+    const acceptedPositions = await control
+      .locator('.valve-positions [aria-pressed="true"]')
+      .allTextContents()
+    await control.getByRole('button', { name: 'Run pump', exact: true }).click()
+    await expect(equipment.locator('.pressure-stage-label')).toContainText(
+      'Stage 2 of 2',
     )
-    await expect(equipment.getByLabel('Chamber B')).toHaveAttribute(
-      'value',
-      '30',
+    await control.reload({ waitUntil: 'domcontentloaded' })
+    await expect(control.locator('.pressure-stage-label')).toContainText(
+      'Stage 2 of 2',
     )
-    await control.getByRole('button', { name: 'Bypass valve' }).click()
-    await expect(equipment.getByLabel('Chamber A')).toHaveAttribute(
-      'value',
-      '50',
+    await expect(
+      control.locator('.valve-positions [aria-pressed="true"]'),
+    ).toHaveText(acceptedPositions)
+    await equipment.reload({ waitUntil: 'domcontentloaded' })
+    await expect(equipment.locator('.pressure-stage-label')).toContainText(
+      'Stage 2 of 2',
     )
-    await expect(equipment.getByLabel('Chamber B')).toHaveAttribute(
-      'value',
-      '50',
-    )
-    await control.getByRole('button', { name: 'Start drain pump' }).click()
+    const checkpointReadings = await equipment
+      .getByRole('meter')
+      .evaluateAll((elements) =>
+        elements.map((element) => (element as HTMLMeterElement).value),
+      )
+    const afterStagePosition = await triangle
+      .getByRole('button', { pressed: true })
+      .innerText()
+    await triangle
+      .getByRole('button', {
+        name: afterStagePosition === 'Full' ? 'Closed' : 'Full',
+        exact: true,
+      })
+      .click()
+    await control.getByRole('button', { name: 'Reset stage' }).click()
+    await expect(
+      control.locator('.valve-positions [aria-pressed="true"]'),
+    ).toHaveText(acceptedPositions)
+    await expect
+      .poll(async () =>
+        equipment
+          .getByRole('meter')
+          .evaluateAll((elements) =>
+            elements.map((element) => (element as HTMLMeterElement).value),
+          ),
+      )
+      .toEqual(checkpointReadings)
+    await balancePressure(control, equipment)
+    await control.getByRole('button', { name: 'Run pump', exact: true }).click()
     for (const page of [equipment, control])
       await expect(
         page.getByRole('heading', { name: 'Second system restored.' }),
       ).toBeVisible()
     await expect(
-      control.getByRole('button', { name: 'Reset valves' }),
+      control.getByRole('button', { name: 'Reset stage' }),
     ).toBeDisabled()
-    await control.reload()
+    await control.reload({ waitUntil: 'domcontentloaded' })
     await expect(
       control.getByRole('heading', { name: 'Second system restored.' }),
     ).toBeVisible()

@@ -212,6 +212,34 @@ For future entries, include date, exact prompt or transcript reference, agent/to
 - Publication scope — Tracked project changes and the new testing helpers/regressions. The three previously identified duplicate-named source files remain outside the commit.
 - Commit message — feat: expand and randomize power puzzle with testing tools [AI-assisted].
 
+## 015 — Three-chamber, two-stage pressure redesign
+
+- Date — November 17, 2026.
+- User prompt — “Lets go with three chambers and multi-position valves, with two stages and randomized starting configurations. That sounds good, lets build it.”
+- Agent/tools — Codex, terminal tools, TypeScript, Node.js crypto randomInt, Socket.IO, Playwright Chromium, cached Prettier, and local screenshot inspection. Exact model identifier was not recorded. No subagents were used.
+- Context — Read AGENTS.md, SPEC.md, README.md, pressure rules and UI, network validation, random power/run lifecycle, testing skip, and existing rule/transport/browser fixtures.
+- Design choices — Implemented six symbol-marked valves with Closed/Half/Full positions and three chambers. Each valve affects two chambers. Equipment gets private numerical gauges, target bands, and a pipe-effect table; Control gets the position controls and pump. Chose six prevalidated starting configurations with different initial settings and pressure loads. Consecutive runs avoid repeats, while reset and reconnect preserve the selected configuration.
+- Stages — Equalize inner chambers targets 47–53 kPa in A/B/C. A safe pump opens the outer circuit and saves accepted settings as the second-stage checkpoint. Prepare outer airlock targets A at 50–54, B at 55–59, and C at 52–56 kPa with a changed pressure load. A second safe pump completes drainage. Reset stage restores its starting/checkpoint settings and preserves completed stage one. Unsafe pumping leaves state intact.
+- Test-driven evidence — Added three-chamber, two-stage, all-configuration solvability/bounds, checkpoint, and privacy tests before implementation. The first run failed because nextPressureConfiguration did not exist. After implementation, all tests passed. Exhaustive coverage enumerates all 729 valve settings in both stages of each of six configurations and confirms bounded readings and safe solutions.
+- Changes — Reworked pressure state, views, and actions to carry three-position settings, stage, private configuration, and checkpoint. Added runtime position validation, six-valve UI, three gauges with individual safe bands, stage progress, and a private pipe-effect table. Integrated random configuration selection with normal starts, replay, reconnect, reset, and development skips. Updated later-puzzle fixtures to traverse both stages through the actual rules.
+- Test maintenance — Rule and transport fixtures use an independently specified solution for a deterministic configuration. Browser playthroughs derive a solution from the reader's visible gauges, target ranges, pipe table, and the operator's reported settings. Test-only enumeration searches the 729 possible positions; the game server uses deterministic arithmetic. Text-based migrations encountered formatted-line mismatches and were corrected before verification. Old binary-valve fixtures were migrated to the new position API.
+- Detected verification issues — Initial browser navigation and later reload checks waited for full page load and timed out on external font completion after the app was already ready. Trace inspection confirmed the blocked navigation/reload calls. Updated browser tests to wait for DOM content and then assert the actual app state. The expanded pressure recovery test has a sixty-second limit. A full-playthrough hatch test also exposed an existing stale-version race when it clicked the second arm before the partner update arrived; it now waits for the acknowledged shared armed state before the next action. Hatch game rules were unchanged in this task.
+- AI-run verification — Thirty-four rule/transport tests and all seven Chromium browser tests passed. Verified two-stage pump gates, reset checkpoints, random-start stability and variation, private views, malformed requests, version/duplicate protection, reconnects, keyboard valve operation, mobile overflow, development skipping, and the complete escape/replay route. Build, lint, and Git whitespace checks passed.
+- Visual verification — Captured and visually inspected both pressure stages, the private gauge/pipe screen, and the six-valve screen at desktop and mobile sizes. Temporary screenshots are outside the repository.
+- Human verification — Pending project-owner pressure playtesting and code review. Broader browser, accessibility, security, CI/deployment, and capstone packaging work remain pending.
+- Commit — Pressure redesign approved for publication in entry 016.
+
+## 016 — Publish pressure redesign and discuss transmitter difficulty
+
+- Date — November 23, 2026.
+- User request — “That looks good, lets commit and push these changes, then talk through some ideas for making the transmitter puzzle more difficult before we build anything.”
+- Agent/tools — Codex and terminal tools. Exact model identifier was not recorded. No subagents were used.
+- Context and scope — Publish the completed pressure redesign from entry 015. Reviewed current transmitter rules: a fixed Rescue row directly supplies the frequency, bearing, and code. Transmitter gameplay changes remain deferred until discussion and agreement.
+- Proposed discussion — Consider a radio-contact sequence involving relay identification, signal tuning, and a decoded response, with private information exchanged in both directions and randomized variants. These are proposals, not accepted scope.
+- AI-run verification — Git whitespace check passed during publication. Entry 015 records the completed verification: 34 rule/transport tests, seven Chromium browser tests, build, and lint passed. No gameplay edits were made during publication.
+- Human review — Project owner approved the pressure result in the request above. Independent code review and broader playtesting remain unrecorded.
+- Commit reference — feat: add two-stage three-chamber pressure puzzle [AI-assisted].
+
 ## Future entry template
 
 ```text

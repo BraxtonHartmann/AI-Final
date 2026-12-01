@@ -139,39 +139,75 @@ test('radio dials support dragging, fine steps, saved settings, and mobile decod
       name: 'Coarse dial',
       exact: true,
     })
+    const finePointer = equipment.getByRole('slider', { name: 'Fine dial', exact: true }).locator('span')
+    const initialFineStyle = await finePointer.getAttribute('style')
     await coarse.scrollIntoViewIfNeeded()
     const box = (await coarse.boundingBox())!
-    await equipment.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+    const center = { x: box.x + box.width / 2, y: box.y + box.height / 2 }
+    const radius = box.width * 0.35
+    await equipment.mouse.move(center.x, center.y - radius)
     await equipment.mouse.down()
-    await equipment.mouse.move(
-      box.x + box.width / 2,
-      box.y + box.height / 2 - 40,
-      { steps: 5 },
-    )
+    for (let angle = -75; angle <= 60; angle += 15) {
+      await equipment.mouse.move(
+        center.x + radius * Math.cos(angle * Math.PI / 180),
+        center.y + radius * Math.sin(angle * Math.PI / 180),
+      )
+    }
     await equipment.mouse.up()
     await expect(equipment.getByLabel('Frequency', { exact: true })).toHaveText(
       '4.50 MHz',
     )
+    await expect(finePointer).toHaveAttribute('style', initialFineStyle!)
+    const coarseStyle = await coarse.locator('span').getAttribute('style')
     await equipment
       .getByRole('slider', { name: 'Fine dial', exact: true })
       .press('ArrowRight')
+    await expect(coarse.locator('span')).toHaveAttribute('style', coarseStyle!)
+    await expect(finePointer).not.toHaveAttribute('style', initialFineStyle!)
     await expect(equipment.getByLabel('Frequency', { exact: true })).toHaveText(
       '4.51 MHz',
     )
     await equipment
       .getByRole('button', { name: 'Decrease Fine dial', exact: true })
       .click()
+    await equipment.getByRole('button', { name: 'Apply settings', exact: true }).hover()
+    await equipment.locator('.transmitter-puzzle').evaluate((panel) => {
+      for (const control of panel.querySelectorAll('button:not(:disabled), input:not(:disabled), select:not(:disabled)')) {
+        control.setAttribute('data-visual-flicker', 'false')
+        const before = getComputedStyle(control)
+        const appearance = [before.opacity, before.color, before.backgroundColor].join('|')
+        new MutationObserver(() => {
+          const style = getComputedStyle(control)
+          if ([style.opacity, style.color, style.backgroundColor].join('|') !== appearance) {
+            control.setAttribute('data-visual-flicker', 'true')
+          }
+        }).observe(control, { attributes: true, attributeFilter: ['disabled'] })
+      }
+    })
+    await coarse.evaluate((dial) => {
+      dial.setAttribute('data-opacity-samples', getComputedStyle(dial).opacity)
+      new MutationObserver(() => {
+        dial.setAttribute('data-opacity-samples', `${dial.getAttribute('data-opacity-samples')},${getComputedStyle(dial).opacity}`)
+      }).observe(dial, { attributes: true, attributeFilter: ['aria-disabled'] })
+    })
     await equipment
       .getByRole('button', { name: 'Apply settings', exact: true })
       .click()
     await expect(equipment.getByLabel('Applied radio settings')).toContainText(
       '4.50 MHz',
     )
+    const opacitySamples = (await coarse.getAttribute('data-opacity-samples'))!.split(',').map(Number)
+    expect(opacitySamples.length).toBeGreaterThan(1)
+    expect(opacitySamples.every((opacity) => opacity === 1)).toBe(true)
+    await expect(equipment.locator('[data-visual-flicker="true"]')).toHaveCount(0)
+    await expect(coarse.locator('span')).toHaveAttribute('style', coarseStyle!)
     await equipment.reload({ waitUntil: 'domcontentloaded' })
     await expect(equipment.getByLabel('Frequency', { exact: true })).toHaveText(
       '4.50 MHz',
     )
     await contactRescue(equipment, control, 0, async (stage) => {
+      await expect(equipment.locator('.radio-stages .checkpoint-complete')).toHaveCount(stage)
+      await expect(control.locator('.radio-stages .checkpoint-complete')).toHaveCount(stage)
       if (stage !== 2) return
       for (const page of [equipment, control]) {
         await page.setViewportSize({ width: 375, height: 812 })

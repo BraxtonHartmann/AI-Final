@@ -12,7 +12,7 @@ function Dial({
   step,
   value,
   disabled,
-  change,
+  change: changeFrequency,
 }: {
   label: string
   step: number
@@ -20,7 +20,19 @@ function Dial({
   disabled: boolean
   change: (amount: number) => void
 }) {
-  const drag = useRef<number | null>(null)
+  const drag = useRef<{ angle: number; remainder: number } | null>(null)
+  const pointerAngle = (element: HTMLDivElement, x: number, y: number) => {
+    const box = element.getBoundingClientRect()
+    const dx = x - box.left - box.width / 2
+    const dy = y - box.top - box.height / 2
+    return Math.hypot(dx, dy) < 10 ? null : Math.atan2(dy, dx) * 180 / Math.PI
+  }
+  const [rotation, setRotation] = useState(0)
+  const change = (amount: number) => {
+    const next = Math.min(8000, Math.max(4000, value + amount))
+    setRotation((current) => current + ((next - value) / step) * 30)
+    changeFrequency(amount)
+  }
   return (
     <div className="radio-dial-control">
       <p>
@@ -50,18 +62,27 @@ function Dial({
         onPointerDown={(event) => {
           if (disabled) return
           event.currentTarget.setPointerCapture(event.pointerId)
-          drag.current = event.clientY
+          const angle = pointerAngle(event.currentTarget, event.clientX, event.clientY)
+          drag.current = angle === null ? null : { angle, remainder: 0 }
           event.currentTarget.focus({ preventScroll: true })
         }}
         onPointerMove={(event) => {
           if (disabled || drag.current === null) return
-          const turns = Math.trunc((drag.current - event.clientY) / 8)
+          const angle = pointerAngle(event.currentTarget, event.clientX, event.clientY)
+          if (angle === null) return
+          const delta = ((angle - drag.current.angle + 540) % 360) - 180
+          drag.current.angle = angle
+          drag.current.remainder += delta
+          const turns = Math.trunc((drag.current.remainder + Math.sign(drag.current.remainder) * 0.001) / 30)
           if (turns) {
             change(turns * step)
-            drag.current -= turns * 8
+            drag.current.remainder -= turns * 30
           }
         }}
         onPointerUp={() => {
+          drag.current = null
+        }}
+        onLostPointerCapture={() => {
           drag.current = null
         }}
         onPointerCancel={() => {
@@ -69,7 +90,7 @@ function Dial({
         }}
       >
         <span
-          style={{ transform: `rotate(${((value - 4000) / step) * 30}deg)` }}
+          style={{ transform: `rotate(${rotation}deg)` }}
         />
       </div>
       <div className="dial-buttons">
@@ -92,7 +113,7 @@ function Dial({
           +
         </button>
       </div>
-      <small>Drag up/down or use arrow keys.</small>
+      <small>Drag around the knob or use arrow keys.</small>
     </div>
   )
 }
@@ -221,7 +242,7 @@ function Radio({
           Reset stage
         </button>
         <button
-          className="primary"
+          className="primary transmit-button"
           disabled={locked}
           onClick={() => act({ type: 'transmit' })}
         >
@@ -285,12 +306,13 @@ export function TransmitterPanel({
           (name, index) => (
             <li
               key={name}
+              className={sent || index < transmitter.stage ? 'checkpoint-complete' : ''}
               aria-current={
                 !sent && transmitter.stage === index ? 'step' : undefined
               }
             >
-              {sent || index < transmitter.stage ? '✓ ' : ''}
-              {name}
+              <span className="checkpoint-lamp" aria-hidden="true" />
+              <span>{name}<small>{sent || index < transmitter.stage ? 'Confirmed' : transmitter.stage === index ? 'Awaiting acknowledgment' : 'Standby'}</small></span>
             </li>
           ),
         )}

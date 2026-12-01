@@ -393,6 +393,42 @@ For future entries, include date, exact prompt or transcript reference, agent/to
 - Scope and human review — No route-completability analysis was run, following the owner's earlier instruction that they handle that check. New-location playtesting remains pending. No UI implementation or puzzle rules changed beyond the plate coordinate.
 - Commit — Saved locally; no commit or push requested for this change.
 
+## 030 — Physical radio controls and horizontal breaker handles
+
+- Date — December 1, 2026.
+- User request — “also for the switches on the breakers the switch component looks like a t we dont need the vertical bar part just the horozontal. then lets do the knobs, frequency display transmit button and checkpont laps”.
+- Changes — Hid the breaker handle's vertical carrier while preserving its horizontal ribbed grip and accepted-state movement. Styled the radio as a machined panel with ridged metal tuning knobs, bezel tick marks, eased coarse/fine pointer motion, an amber frequency readout behind reflective dark glass, and a raised transmit button that depresses while pressed. Three checkpoint lamps turn green only from confirmed stage completion; accompanying Confirmed/Awaiting acknowledgment/Standby text conveys state without color alone. No puzzle rules, network inputs, decoding information, or settings persistence changed. Reduced-motion preferences disable the new transitions.
+- Verification — Added browser assertions for the number of confirmed lamps on both players at each exchange before implementing the lamp classes. A separate failing baseline was not captured for this cosmetic change. Both transmitter Chromium tests passed (36.3s runner), covering the complete exchange flow, drag and keyboard dialing, saved settings, refresh recovery, checkpoint lamps, and mobile overflow. Build, lint, and Git whitespace checks passed. Server rules were unchanged, so the server suite was not repeated.
+- Visual review — Captured desktop and mobile radio controls and inspected the 375px mobile capture. Knobs, pointers, tick marks, glass readout, and form controls remain distinct and fit the panel. Temporary previews are outside the repository. Project-owner review of visual feel and the revised breaker grip remains pending.
+- Commit — Saved locally; no commit or push requested.
+
+## 031 — Independent knobs and circular dial dragging
+
+- Date — December 1, 2026.
+- User requests — “when the coarse dial moves lets not have the fine dial move”; then “and is is possible to when we drag it its not vertical movement but we can have it be dragged in a circle for the dials?”.
+- Changes — Each knob now retains its own cosmetic rotation and moves only when operated; both continue adjusting the shared draft frequency. Rotation accounts for the actual clamped change at frequency limits. Pointer dragging measures circular angular movement around the knob center, with 30-degree detents, clockwise increases and counterclockwise decreases, wrapped-angle handling, a center dead zone, and pointer capture cleanup. Updated cursor and gesture hint. Keyboard and plus/minus controls remain available. Knob orientations are local visual state, not server settings or persisted calibration.
+- Test-driven evidence — Added independent-pointer assertions first; the initial browser run failed because coarse adjustment rotated the fine pointer by 1500 degrees. Independent rotation fixed it; the targeted flow passed (10.2s runner). Then changed the test to a circular coarse gesture before implementing circular dragging; it failed with 4.00 rather than 4.50 MHz. After the gesture change, the targeted browser flow passed (9.7s runner), including circular adjustment, independent pointers in both directions of control, fine keyboard adjustment, button adjustment, applied settings, reload recovery, the three exchanges, checkpoint lamps, and mobile overflow.
+- AI-run checks — Build, lint, and Git whitespace checks passed. No server rules changed; the rule suite was not repeated. Human review of circular drag feel remains pending.
+- Commit — Saved locally; no commit or push requested.
+
+## 032 — Keep dial appearance steady while applying settings
+
+- Date — December 1, 2026.
+- User request — “when we hit apply the dials flicker”.
+- Cause and change — Applying briefly disables radio input while awaiting acknowledgment. The disabled slider CSS lowered knob opacity to 0.5, producing a visible flash. Kept opacity at 1 while preserving aria-disabled, input guards, and the request lock. Knob positions and saved settings behavior remain unchanged.
+- Test-driven evidence — Added a MutationObserver browser regression that samples computed knob opacity across actual aria-disabled changes during Apply and checks retained pointer position. It initially failed because opacity dropped below 1. After the CSS correction, the targeted radio browser test passed (15.1s; runner 19.0s), including saved settings, reload, circular dragging, independent pointers, exchanges, and mobile overflow. Build, lint, and Git whitespace checks passed. No server rule changes or additional server tests.
+- Human review — Project-owner review of the Apply interaction remains pending.
+- Commit — Saved locally; no commit or push requested.
+
+## 033 — Stable transmitter buttons and fields during requests
+
+- Date — December 1, 2026.
+- User request — “That looks good, but it looks like all the buttons and input feilds flicker when you hit apply locate or reset”.
+- Changes — Extended stable request appearance to all transmitter buttons, input fields, and selects. Disabled controls retain opacity and explicit field text colors; hover colors remain stable while disabled. Existing disabled attributes and input/request locks still prevent concurrent actions. Shared transmitter locking covers Apply, Locate/transmit, and Reset. Permanent unavailable controls also retain the same brightness; disabled semantics and status text still communicate availability.
+- Test-driven evidence — Added computed opacity/text/background sampling on enabled transmitter controls across actual disabled changes during Apply. The initial run detected eight flashing controls. After the CSS fix and positioning the pointer over Apply before capturing hover baselines, the targeted radio browser test passed (19.7s; runner 26.7s). It also covers circular dialing, independent pointers, saving/reload, exchange progression, lamps, and mobile overflow. Build, lint, and Git whitespace checks passed. This change does not modify server rules.
+- Human review — Owner review of Apply, Locate, and Reset appearance remains pending. Automated appearance sampling specifically covers Apply; all three actions use the same disabled styling.
+- Commit — Saved locally; no commit or push requested.
+
 ## Future entry template
 
 ```text

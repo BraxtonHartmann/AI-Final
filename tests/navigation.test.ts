@@ -23,6 +23,7 @@ const direction = (a: number, b: number): Direction =>
 
 test('approved source SVG walls and station placements are preserved exactly', () => {
   assert.equal(coloredPairs.find((pair) => pair.id === 'red')!.plate, 22)
+  assert.equal(coloredPairs.find((pair) => pair.id === 'purple')!.plate, 91)
   assert.deepEqual(stationCells, {
     equipment: [25, 54, 47, 88],
     control: [25, 37, 67, 87],

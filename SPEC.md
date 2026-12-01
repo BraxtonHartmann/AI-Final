@@ -37,7 +37,7 @@ Colored plates control matching gates in the partner's maze. Each gate sits on a
 | Red / R | Equipment C3 | Control D3–E3 |
 | Green / G | Control H1 | Equipment E4–D4 |
 | Gold / Y | Equipment D7 | Control G3–G4 |
-| Purple / P | Control J7 | Equipment F7–G7 |
+| Purple / P | Control B10 | Equipment F7–G7 |
 | Cyan / C | Equipment H6 | Control H5–H6 |
 | Pink / M | Control E8 | Equipment J6–J7 |
 | Orange / O | Equipment I10 | Control H8–H9 |

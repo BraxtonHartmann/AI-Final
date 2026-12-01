@@ -1195,7 +1195,7 @@ export const coloredPairs: {
     id: 'purple',
     role: 'equipment',
     edge: [65, 66],
-    plate: 69,
+    plate: 91,
   },
   { color: 'Cyan', id: 'cyan', role: 'control', edge: [47, 57], plate: 57 },
   { color: 'Pink', id: 'pink', role: 'equipment', edge: [59, 69], plate: 74 },

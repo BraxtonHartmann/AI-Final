@@ -384,6 +384,15 @@ For future entries, include date, exact prompt or transcript reference, agent/to
 - Human verification — The project owner reports already checking that the route is completable.
 - Commit — Saved locally; no commit or push requested.
 
+## 029 — Move the purple pressure plate to B10
+
+- Date — December 1, 2026.
+- User request — “move the purple pressure plate to 10B”. Interpreted as column B, row 10 using the existing map labels.
+- Changes — Moved Control's purple plate from J7 to B10 (cell 91), preserving its Equipment F7–G7 gate and hold-only behavior. Updated the independent test handoff coordinate and README/SPEC placement records.
+- Test-driven evidence — Added the B10 placement assertion first; it failed with old cell 69 instead of 91. After the change, both targeted placement/source-layout and immediate gate-closure tests passed (2 tests). Git whitespace check passed.
+- Scope and human review — No route-completability analysis was run, following the owner's earlier instruction that they handle that check. New-location playtesting remains pending. No UI implementation or puzzle rules changed beyond the plate coordinate.
+- Commit — Saved locally; no commit or push requested for this change.
+
 ## Future entry template
 
 ```text

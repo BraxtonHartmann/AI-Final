@@ -56,7 +56,7 @@ export const stationHandoffs: ['equipment' | 'control', number][][] = [
     ['equipment', 54],
   ],
   [
-    ['control', 69],
+    ['control', 91],
     ['equipment', 57],
     ['control', 67],
     ['equipment', 47],

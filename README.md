@@ -43,7 +43,7 @@ A normal start uses the two approved 10×10 SVG mazes, with **Equipment at G1** 
 | --- | --- | --- | --- |
 | Power | Blue at C1 | Red at C3 | F3 / F3 |
 | Pressure | Green at H1 | Gold at D7 | E6 / H4 |
-| Transmitter | Purple at J7 | Cyan at H6 | H5 / H7 |
+| Transmitter | Purple at B10 | Cyan at H6 | H5 / H7 |
 | Hatch | Pink at E8 | Orange at I10 | I9 / H9 |
 
 For example, Control holds Blue while Equipment crosses the Blue gate and reaches Red. Equipment then holds Red while Control crosses its Red gate and reaches the power instructions. Once Control is across, Equipment can release Red and walk to the breaker panel. Coordinate before releasing each plate.

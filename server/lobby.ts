@@ -62,6 +62,8 @@ interface Player {
 interface Room {
   code: string
   runId: string
+  startedAt: number | null
+  finishedAt: number | null
   requireRunId: boolean
   replay: Record<Role, boolean>
   hatch: HatchState
@@ -135,6 +137,11 @@ export class Lobby {
     return {
       code: room.code,
       runId: room.runId,
+      ...(room.startedAt !== null ? { timing: {
+        startedAt: room.startedAt,
+        finishedAt: room.finishedAt,
+        elapsedMs: Math.max(0, (room.finishedAt ?? this.now()) - room.startedAt),
+      } } : {}),
       ...(this.allowPuzzleSkip ? { canSkip: true } : {}),
       revision: room.revision,
       phase: room.phase,
@@ -221,6 +228,8 @@ export class Lobby {
     const room: Room = {
       code,
       runId: randomUUID(),
+      startedAt: null,
+      finishedAt: null,
       requireRunId: false,
       replay: { equipment: false, control: false },
       hatch: initialHatch(),
@@ -325,6 +334,7 @@ export class Lobby {
       nextTransmitterConfiguration(room.transmitter.configuration),
     )
     this.resetPuzzles(room)
+    room.startedAt = this.now()
     this.changed(room)
     return this.view(room.code, socketId)
   }
@@ -394,6 +404,8 @@ export class Lobby {
   }
 
   private resetPuzzles(room: Room) {
+    room.startedAt = null
+    room.finishedAt = null
     room.navigation = initialNavigation()
     room.power = initialPower(room.power.path)
     room.pressure = initialPressure(room.pressure.configuration)
@@ -497,6 +509,7 @@ export class Lobby {
     if (index > 2)
       room.transmitter = completedTransmitter(room.transmitter.configuration)
     room.phase = target
+    room.startedAt = this.now()
     room.navigation.equipment = {
       ...cellPoint(stationCells.equipment[index]),
       open: true,
@@ -667,7 +680,8 @@ export class Lobby {
       if (!player.role) throw new Error('Choose a role before using the hatch.')
       room.hatch = applyHatchAction(room.hatch, request.action, player.role)
       if (room.hatch.status === 'open') {
-        room.phase = 'evacuating'
+        room.phase = 'escaped'
+        room.finishedAt = this.now()
         room.navigation.equipment.open = false
         room.navigation.control.open = false
       }

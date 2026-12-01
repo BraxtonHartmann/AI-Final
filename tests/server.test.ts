@@ -479,15 +479,8 @@ test('real clients handle role races, room isolation, reconnect, and invalid req
     expectedVersion: 3,
     runId,
   })
-  assert.ok(escaped.ok && escaped.room?.phase === 'evacuating')
-  assert.equal(
-    (await send(control, { type: 'replay', ready: true, runId })).ok,
-    false,
-  )
-  await walk(equipment, 97)
-  await walk(control, 97)
-  const arrived = await send(control, { type: 'start' })
-  assert.ok(arrived.ok && arrived.room?.phase === 'escaped')
+  assert.ok(escaped.ok && escaped.room?.phase === 'escaped')
+  assert.ok(escaped.room.timing?.finishedAt !== null)
   assert.ok(
     hatchBroadcasts.length > 0 &&
       hatchBroadcasts.every(

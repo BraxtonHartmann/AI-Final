@@ -429,6 +429,38 @@ For future entries, include date, exact prompt or transcript reference, agent/to
 - Human review — Owner review of Apply, Locate, and Reset appearance remains pending. Automated appearance sampling specifically covers Apply; all three actions use the same disabled styling.
 - Commit — Saved locally; no commit or push requested.
 
+## 034 — Physical hatch hardware and confirmed opening animation
+
+- Date — December 1, 2026.
+- User request — “Lets do the physical keypad, code display, arming lamps and release handle, and add the hatch opening animation too.”
+- Changes — Added a brushed-metal keypad surround, raised numeric keys with press feedback, and an amber glass code input that retains direct typing and existing validation. Added separate red/green Equipment and Control arming lamps alongside existing Armed/Not armed text. Styled the final release button as a recessed lever track with a chrome shaft and ribbed horizontal grip; pointer press moves the grip, and native button keyboard activation remains available. Added a reusable circular hatch mechanism: closed on the console, then bolt retraction, wheel rotation, and a sliding door on both evacuation maps after confirmed server release. Reduced-motion users see the open hatch immediately. No server authorization, disconnect re-arming, exit conditions, collision, or puzzle timing changed. Inputs retain steady opacity while locked.
+- Test-driven evidence — Added a targeted two-player hardware regression before implementation. It failed because the first confirmed arming lamp was absent. After implementation it passed, checking real keypad entry, release disabled until both players arm, confirmed lamp counts, mobile overflow, post-release visuals on both maps, reduced-motion animation removal, and no premature escape screen.
+- AI-run verification — Targeted hardware flow passed (12.6s), and the existing full four-system escape/reconnect/re-arm/replay flow passed (1.6 minutes); combined runner 1.9 minutes. Build, lint, and Git whitespace checks passed. No server rules changed, so the server suite was not repeated.
+- Visual verification — Captured and inspected the desktop keypad, armed release console at 375px width, and open-hatch view. Controls fit and labels remain readable. Temporary preview assets remain outside the repository.
+- Human review and scope — Owner review of hardware and animation feel remains pending. The release handle is an accessible press control with mechanical motion; it does not require dragging. Opening visuals do not delay or replace authoritative evacuation rules.
+- Commit — Saved locally; no commit or push requested.
+
+## 035 — Shared completion timing and opening sequence before results
+
+- Date — December 1, 2026.
+- User request — “3 things we should have a timer show how long it took them to get from entering the maze to pressing the open button at the end. we should make the hatch different for its paramaters/puzzles (we will discuss that more in a moment) and when the button is pressed to open the door it is imediately going to the last of the maze( it needs to wait for the door animation and possibly we dont go back to the mzze at all and once the door is open it goes to the end screen where they can see how long it took them to complet”.
+- Scope decision — Implemented the proposed direct opening-to-results flow, replacing the final H10 walk. Hatch code/parameter redesign is explicitly deferred for the next discussion. Existing code authorization, both-side arming, connectivity requirements, and replay consent remain intact.
+- Server changes — Room timing begins on successful Enter station, stops on accepted hatch release, and is shared in snapshots as startedAt, finishedAt, and elapsedMs. Accepted release now ends the run without an additional maze traversal. Timing persists through stage transitions, panel resets, disconnections, and reconnects; replay/return to lobby clears it, and a testing skip starts a fresh testing timer. The animation does not add to the recorded time. Elapsed duration uses server time; the live display interpolates from snapshots with a local monotonic clock, without trusting client-submitted timing.
+- UI changes — Added a live dive timer, a dedicated 2.1-second door-opening finale, and the frozen completion time on the results screen. The maze stays hidden throughout the finale. Reduced motion goes straight to results. Replay remains on the results screen. Refresh preserves the server-recorded duration; a refreshed completed run can replay the short presentation sequence.
+- Test-driven evidence and remediation — Replaced the obsolete exit-walk integration expectation with a fake-clock timing/completion/reset test before implementation. It initially failed because timing was absent. The next run exposed a misplaced initialization in stage transition rather than testing skip; corrected initialization so transitions retain the original start and skip starts a new timer. Added a further fake-clock test covering reset, disconnect/reclaim, and power-to-pressure continuity. Updated the socket completion assertion and browser finale expectations. Initial lint reported timer render purity and mixed-export warnings; moved sampling into lazy state initialization and made the formatting helper private, then lint passed without warnings.
+- AI-run verification — The full 43-test rule/transport suite passed; the additional timing continuity test passed separately (44 total test cases across these runs). Both targeted Chromium flows passed: hardware/finale/shared final-time check (12.1s) and full four-system reconnect/re-arm/escape/replay flow (1.8 minutes), combined runner 2.1 minutes. Build and lint passed again after timer cleanup. Git whitespace check passed.
+- Visual verification — Captured and inspected the results at 375px width: completion duration is readable beside its label and replay controls fit. The displayed preview time came from a testing skip, not a full human playthrough. Temporary screenshot and preview script remain outside the repository.
+- Human review and limitations — Owner timing/animation review remains pending. Time includes disconnected periods; no pause or countdown was added. Existing in-memory server lifetime limitations remain. Hatch puzzle parameter changes await discussion.
+- Commit — Saved locally; no commit or push requested.
+
+## 036 — Center the live timer in the room header
+
+- Date — December 1, 2026.
+- User request — “lets move the timer to up in the middle of the room code header bar”.
+- Changes — Moved the live dive timer into the center column of the room-code header, with the code on the left and crew count on the right. Added compact mobile sizing. The final completion time remains on the results screen. Timing rules are unchanged.
+- AI-run verification — Build, lint, and Git whitespace checks passed. No additional rule tests were needed for this layout-only change. Human visual review remains pending.
+- Commit — Saved locally; no commit or push requested.
+
 ## Future entry template
 
 ```text

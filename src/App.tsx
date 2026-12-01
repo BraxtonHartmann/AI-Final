@@ -6,7 +6,8 @@ import { PowerPanel } from './PowerPanel'
 import { PressurePanel } from './PressurePanel'
 import { TransmitterPanel } from './TransmitterPanel'
 import { HatchPanel } from './HatchPanel'
-import { EscapePanel } from './EscapePanel'
+import { HatchFinale } from './HatchFinale'
+import { RunTimer } from './RunTimer'
 import { StationMap } from './StationMap'
 
 const roles: { id: Role; title: string; description: string }[] = [
@@ -165,6 +166,7 @@ function App() {
                     {room.code}
                   </h2>
                 </div>
+                {room.timing && room.phase !== 'escaped' && <RunTimer timing={room.timing} />}
                 <span className="crew-count">
                   {room.players.length} / 2 crew
                 </span>
@@ -374,7 +376,8 @@ function App() {
                 />
               )}
               {room.phase === 'escaped' && player?.role && (
-                <EscapePanel
+                <HatchFinale
+                  key={room.runId}
                   room={room}
                   role={player.role}
                   disabled={disabled}

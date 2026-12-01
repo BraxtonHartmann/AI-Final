@@ -145,6 +145,7 @@ export interface PlayerView {
 }
 
 export interface RoomView {
+  timing?: { startedAt: number; finishedAt: number | null; elapsedMs: number }
   code: string
   runId: string
   canSkip?: boolean

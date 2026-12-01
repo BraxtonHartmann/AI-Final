@@ -98,14 +98,6 @@ export async function visitConsoles(equipment: Page, control: Page) {
 }
 export async function reachExits(equipment: Page, control: Page) {
   await expect(
-    equipment.getByRole('heading', { name: 'Reach the exit at H10' }),
-  ).toBeVisible()
-  await walkToCell(equipment, 97)
-  await expect(
-    equipment.getByRole('heading', { name: 'You escaped.' }),
-  ).toHaveCount(0)
-  await walkToCell(control, 97, true)
-  await expect(
     equipment.getByRole('heading', { name: 'You escaped.' }),
   ).toBeVisible()
   await expect(

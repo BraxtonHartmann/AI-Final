@@ -1,3 +1,4 @@
+import { RunTimer } from './RunTimer'
 import { useEffect, useRef } from 'react'
 import type { Request, Role, RoomView } from '../shared/protocol'
 
@@ -11,7 +12,7 @@ interface Props {
 export function EscapePanel({ room, role, disabled, send }: Props) {
   const heading = useRef<HTMLHeadingElement>(null)
   useEffect(() => {
-    heading.current?.focus()
+    heading.current?.focus({ preventScroll: true })
   }, [])
   const voted = room.replay?.[role] ?? false
   const bothConnected =
@@ -30,6 +31,7 @@ export function EscapePanel({ room, role, disabled, send }: Props) {
         You restored power, drained the airlock, reached rescue, and released
         the hatch. The crew is together again.
       </p>
+      {room.timing && <RunTimer timing={room.timing} />}
       <ul className="escape-systems" aria-label="Completed systems">
         {[
           'Power restored',

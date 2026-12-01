@@ -1,3 +1,4 @@
+import { HatchMechanism } from './HatchMechanism'
 import { useEffect, useRef, useState } from 'react'
 import type { HatchAction, HatchView, Request, Role } from '../shared/protocol'
 
@@ -192,11 +193,13 @@ export function HatchPanel({ hatch, disabled, partnerConnected, send }: Props) {
           </>
         )}
       </div>
+      <HatchMechanism />
       <div className="hatch-arming">
         <h4>Release interlock</h4>
         <ul className="crew-list" aria-live="polite">
           {(['equipment', 'control'] as Role[]).map((role) => (
             <li key={role}>
+              <i className={`arming-lamp ${hatch.armed[role] ? 'is-armed' : ''}`} aria-hidden="true" />
               <span>
                 {role === 'equipment' ? 'Equipment side' : 'Control side'}
               </span>
@@ -217,7 +220,7 @@ export function HatchPanel({ hatch, disabled, partnerConnected, send }: Props) {
           </button>
           {hatch.role === 'control' && (
             <button
-              className="primary"
+              className="primary hatch-release-handle"
               disabled={
                 locked ||
                 !authorized ||
@@ -226,7 +229,8 @@ export function HatchPanel({ hatch, disabled, partnerConnected, send }: Props) {
               }
               onClick={() => act({ type: 'release' })}
             >
-              Release hatch
+              <span className="release-track" aria-hidden="true"><span className="release-shaft" /><span className="release-grip" /></span>
+              <span>Release hatch</span>
             </button>
           )}
         </div>

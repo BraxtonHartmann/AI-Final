@@ -10,7 +10,45 @@ This is the initial specification, dated November 16, 2026. The browser platform
 
 Two players open the website on separate devices. One creates a room and shares a short room code. The second joins, and the players take the equipment and control-room roles. Each player sees information and controls specific to their role.
 
-The intended first playthrough lasts approximately 5–10 minutes. Players communicate in person or through a voice call they arrange. The experience uses a 2D illustrated control-panel interface with keyboard-operable controls. Mistakes produce feedback and allow another attempt. Completion of one puzzle unlocks the next.
+The intended first playthrough was initially approximately 5–10 minutes; exploration adds travel and this estimate needs playtesting. Players communicate in person or through a voice call they arrange. The experience uses a 2D illustrated control-panel interface with keyboard-operable controls. Mistakes produce feedback and allow another attempt. Completion of one puzzle unlocks the next. Apply, submit, reset, and in-puzzle stage updates must not move focus to the puzzle heading or jump the page back to the top. Initial puzzle focus uses preventScroll, and outcomes remain announced through live status messages.
+
+## Station exploration
+
+Each player explores a different project-owner-supplied 10×10 maze. Equipment uses maze seed 333881122, starting at G1. Control uses seed 483626146, starting at E1. Both exits are H10. Coordinates use columns A–J left to right and rows 1–10 top to bottom. Original SVGs live in server/mazes; normalized walls and passage graphs are in server/maze-layouts.ts. All original walls are preserved. The approved mazes are fixed; the main puzzles retain their existing randomized variants.
+
+Before power is fully restored, each maze has a compact field of view reaching at most 1¾ cells from the character's center. Rays stop at the existing maze walls, closed colored gates, and closed progression seals; the light does not bend around corners. An inner clear area fades toward the range limit. Unseen areas, including areas left behind, are dark again rather than stored as explored history. This reuses the existing own-maze geometry without a separate visibility dataset or new maze progression rules.
+
+Both players' illumination still follows the server-derived lightsOn flag from actual power completion. Partial sequences, trips, resets, and fresh power runs stay dark. Restoration fades away the fog and reveals the full map for both players before the next puzzle transition. Later testing skips that complete power begin lit. Powered maps stop recalculating visibility while moving; objective text and controls remain readable outside the fog. Reduced-motion preferences remove the reveal transition. This is visual occlusion, not a new authorization boundary or collision rule.
+
+WASD and arrow keys move one cell, with on-screen buttons for touch. Movement controls stay visually steady while requests are in flight. Players must stand on their current numbered station and press E, Enter, or its named Open button. Back to station map preserves puzzle state. Refresh restores position and panel access. Movement pauses during partner disconnects. Panels preserve the no-forced-page-scroll policy.
+
+| System | Equipment station | Control station |
+| --- | --- | --- |
+| Power | F3 — Breaker panel | F3 — Breaker reset instructions |
+| Pressure | E6 — Pressure gauges | H4 — Pressure valve panel |
+| Transmitter | H5 — Transmitter panel | H7 — Transmitter decoding instructions |
+| Hatch | I9 — Hatch instructions | H9 — Hatch release panel |
+
+Colored plates control matching gates in the partner's maze. Each gate sits on an existing passage boundary. It opens only while the partner occupies its matching plate and any prerequisite system is complete. It closes immediately on release, even after someone has crossed. There is no latch, permanent gate checkpoint, or teleportation. Boundary gates cannot close around an avatar inside a cell.
+
+| Color / letter | Pressure plate | Partner gate |
+| --- | --- | --- |
+| Blue / B | Control C1 | Equipment J2–I2 |
+| Red / R | Equipment C3 | Control D3–E3 |
+| Green / G | Control H1 | Equipment E4–D4 |
+| Gold / Y | Equipment D7 | Control G3–G4 |
+| Purple / P | Control J7 | Equipment F7–G7 |
+| Cyan / C | Equipment H6 | Control H5–H6 |
+| Pink / M | Control E8 | Equipment J6–J7 |
+| Orange / O | Equipment I10 | Control H8–H9 |
+
+Four handoffs lead to the paired puzzle stations. Control first holds Blue so Equipment can reach Red. Equipment holds Red while Control crosses to its power station, then Equipment returns to its own power station. The same pattern repeats with Green/Gold, Purple/Cyan, and Pink/Orange. Plates use side branches of the actual mazes. Color letters, position labels, held-state text, and solid/dashed gate bars supplement color.
+
+Separate progress seals keep the puzzle order. Power unlocks Equipment E4–D4 and Control F3–F2; pressure unlocks Equipment F7–G7 and Control H4–I4; rescue acknowledgment unlocks Equipment J6–J7 and Control H7–H8. Continue or Set next objective closes both panels while retaining positions. Hatch release enters evacuation and opens H9–H10 in both mazes. Both players must reach H10 before the escape screen and replay become available. Replay returns to the lobby and resets positions and plate state for a fresh run.
+
+The server validates movement, walls, plate ownership, current partner position, progression, station occupancy, session ownership, connectivity, and run identity. Snapshots contain only the player's own maze and role-specific puzzle information. Movement IDs deduplicate accepted steps and reject reuse for another direction. Movement has a separate 600-per-minute connection budget, preserving the 120-per-minute puzzle budget; the run allows 4096 accepted movement commands. Development skips place both players directly at their current open stations with prerequisites completed. Skips never latch or permanently open colored gates.
+
+The implemented movement rules are exhaustively checked across reachable joint states, including puzzle progress, with no unrecoverable states. The proof assumes orthogonal single-cell movement, boundary gates, and solvable puzzles at paired stations. Integration tests still cover actual network input, panel access, reconnect, exit, and replay behavior. Project-owner playtesting, broader browser/accessibility review, and final capstone packaging remain pending.
 
 ## Initial scope
 
@@ -39,6 +77,8 @@ Two of the eight symbols are distractors in each path. The unused symbols vary w
 
 A red lamp indicates an unfinished or tripped procedure, and green indicates restored power. Each analyst block lamp is red until its block is complete, then green. Text and accessible status announcements accompany the lamp. The final correct action automatically turns the lamp green and unlocks continuation. There is no check-circuit button, intermediate checkpoint, or visible sequence-progress counter. Only Control receives the two instruction blocks. Neither role receives the internal progress index.
 
+The breaker panel uses recessed metallic switch mounts, chrome grips, eased physical handle motion, illuminated symbols, and individual pilot lamps. A wrong move produces one brief panel brightness dip and a steady tripped indication. Full restoration softly lights the panel's supply bank and faceplate; this is cosmetic feedback, not a step counter or extra acceptance test. Instruction-block lamps retain their server-defined completion boundaries. All effects respect reduced-motion preferences.
+
 Puzzle actions require Equipment, an active session, and both players connected. Accepted action IDs and version checks prevent a duplicated switch request from toggling twice, including after reconnects. A temporary disconnect or refresh preserves positions and sequence progress. Reset restarts the entire twelve-action sequence with the same path. Refresh and reconnect also preserve the path. Starting a new game or using the testing skip tool chooses a different path from the preceding run. Selection uses server-side randomness, and the path identifier stays private to the server.
 
 ### Balanced player responsibilities
@@ -54,13 +94,15 @@ Room identities stay the same throughout the game. Operating and guiding respons
 
 ### 2. Drain the airlock
 
-After restoring power, either connected player can continue to the airlock. Control operates six symbol-marked valves with Closed, Half, and Full positions and the pump. Equipment receives three pressure gauges, separate safe bands for each chamber, and a private pipe diagram showing how one valve notch affects the chambers. Numerical gauges, target bands, and pipe effects are private to Equipment. Valve positions are private to Control.
+After restoring power, either connected player can continue to the airlock. Control operates six symbol-marked valves with Closed, Half, and Full positions and the pump. Equipment receives three analog-style pressure gauges with moving needles, red/amber/green zones, separate safe bands for each chamber, and a private pipe diagram showing how one valve notch affects the chambers. Numerical gauges, target bands, and pipe effects are private to Equipment. Valve positions are private to Control.
 
 The puzzle has two stages. Equalize inner chambers targets 47–53 kPa in all three chambers. Once all gauges are safe, Control runs the pump, completing the first stage and opening the outer circuit. Prepare outer airlock changes the pressure load and targets A at 50–54, B at 55–59, and C at 52–56 kPa. A second safe pump action completes drainage. An unsafe pump action is rejected without changing state.
 
 Each notch changes two chambers. Triangle changes A/B by −8/+6 kPa, Circle changes B/C by −7/+5, Diamond changes A/C by +6/−8, Square changes A/C by −5/−4, Waves changes B/C by +4/+6, and Star changes A/B by +5/−4. Closed is zero notches, Half one, and Full two. Closing reverses the contribution. Pressure is derived from valve positions and the selected stage load, with no time-based drift.
 
-The server selects one of six prevalidated starting configurations per run. Each determines starting positions and pressure loads for both stages. Consecutive runs avoid repeating the same configuration. Reset and reconnect preserve it. Every configuration has safe solutions in both stages, and all 729 valve settings per stage keep readings within 0–100 kPa. Multiple solutions are accepted when all gauges satisfy their bands.
+The server selects one of six prevalidated starting configurations per run. Each determines starting positions and pressure loads for both stages. Consecutive runs avoid repeating the same configuration. Reset and reconnect preserve it. Every configuration has 3–5 valid valve settings per stage out of 729 possibilities, and all settings keep readings within 0–100 kPa. Green bands and valve effects stay unchanged. Every first-stage solution requires changes to at least three initial valve positions. Every second-stage solution differs from every accepted first-stage setting in at least two valve positions; stages have no shared valid setting. Multiple solutions are accepted whenever all three gauges satisfy their green bands.
+
+Gauge faces use a 270-degree 0–100 kPa scale, with green exactly matching the inclusive server-side safe range. Amber covers nearby unsafe values and red covers values farther outside it. Numeric readings, target labels, condition text, and semantic meters supplement the visual needles. Needles and valve wheels use smooth eased transitions between settings; a rim marker makes wheel rotation clear. Reduced-motion preferences disable these transitions. All three needles being green does not advance automatically: Control must press Run pump, and the server accepts only when all three current readings are in range.
 
 Reset stage restores that stage's starting positions. Stage one starts from the randomized configuration. Entering stage two saves the accepted first-stage valve positions as its checkpoint. Resetting stage two preserves the completed first stage. Refresh restores the stage, current settings, and checkpoint. Controls pause during a partner disconnect. Leaving, replay, or testing skip begins a fresh run.
 
@@ -68,15 +110,15 @@ The puzzle retains role authorization, expected versions, action-ID deduplicatio
 
 ### 3. Send a distress signal
 
-After draining the airlock, either player can continue to the transmitter. Equipment operates the radio. Control receives a private chart of Maintenance, Rescue, and Supply services with a frequency, antenna direction, and four-digit signal code for each. Control is instructed to use Rescue for evacuation. Equipment receives only its own applied settings and the shared transmission outcome.
+After draining the airlock, either player can continue to the transmitter. Equipment operates a radio with two spinning frequency dials, antenna direction, a four-digit packet field, Apply settings, and stage-specific transmit actions. Control receives a private six-relay directory and decoding references. The server selects one of six relay/reply configurations for each run, avoiding the previous selection. Reset and reconnect retain the configuration.
 
-The initial Rescue settings are 5.6 MHz, west, and code 7314. Other chart entries are Maintenance at 4.2 MHz/north/1042 and Supply at 6.8 MHz/east/2691. These are fictional game settings selected for the first version. Frequency choices are 4.2, 5.6, and 6.8 MHz, and antenna directions are north, east, south, and west. Codes must contain exactly four digits. Initial settings are 4.2 MHz, north, and an unset code.
+1. Identify relay — Equipment reads its beacon identifier. Control matches it to the directory and supplies the frequency and direction. Frequencies range from 4.00–8.00 MHz in 10 kHz increments. The coarse dial moves 100 kHz and the fine dial moves 10 kHz. Both support pointer dragging, arrow keys, and increment/decrement buttons. Locate relay checks the applied frequency and direction without requiring a packet code.
+2. Decode challenge — Only Equipment sees the four-symbol relay challenge. Only Control sees the randomized symbol-to-digit key. Control translates the reported symbols left to right. Equipment sends the resulting four digits to establish contact.
+3. Decode rescue reply — Equipment receives a different four-symbol reply. Control receives an ordering rule that rearranges the four translated digits, followed by an addition of 1–3 to each digit, wrapping modulo ten. Leading zeroes must be retained. The correct packet, frequency, and direction receive rescue acknowledgment.
 
-Equipment edits a form and selects Apply settings to save all three values together. Transmit applied settings sends the last accepted configuration. An incorrect transmission produces a shared No acknowledgment outcome and permits retuning or resetting. A correct transmission receives a shared rescue acknowledgment and locks the controls. Reset radio returns to the initial configuration without losing power or drainage progress. Applied settings survive refresh. Form edits that have not been applied are local drafts.
+Each completed exchange creates a checkpoint. Reset stage restores the frequency and antenna accepted at stage entry and clears the packet code, retaining completed exchanges. Wrong transmissions produce No acknowledgment and preserve the current stage and checkpoint. Applied settings survive refresh; unsaved dial/form edits remain local drafts. The server keeps the configuration, checkpoint, and solution private and sends each role only its own directory/key or beacon/message/settings.
 
-The puzzle uses the existing role, connection, version, and action-ID checks. Only Equipment can tune, reset, or transmit. Neither role receives the other role's private view. Stage transitions now name their destination. A repeated or delayed transition to an earlier stage returns the current snapshot, and a premature transition is rejected. Requests from older clients without a destination retain the original transition to pressure, preventing a late request from advancing a newer puzzle.
-
-Completion unlocks Continue to hatch. Difficulty increases remain deferred.
+All three exchanges require Equipment, both connected players, matching versions and run identifiers, and unique action IDs. Completion locks the transmitter and unlocks Continue to hatch. The testing skip tool completes all three exchanges through the normal rules when selecting the hatch. These frequencies and radio protocols are fictional game mechanics. Six authored variants are the current replay pool; further difficulty tuning remains subject to playtesting.
 
 ### 4. Release the hatch
 
@@ -86,7 +128,7 @@ Control can enter the code through the keyboard or on-screen numeric keypad. A w
 
 A disconnect or seat reclaim withdraws that player's armed state. Code authorization survives a temporary disconnect or refresh, but the returning player must arm again. Hatch actions use the existing runtime validation, role checks, action IDs, and expected-version checks. Simultaneous actions with stale versions are rejected and can be retried against the current snapshot.
 
-Successful release moves both players to the shared You escaped outcome, listing all four completed systems. Either player can request or cancel a replay. Both connected players must request it before the room returns to the lobby. The room code, seats, and chosen roles are retained, while all puzzle progress, readiness, and replay votes reset. Players may switch roles in the lobby before starting again. Disconnecting or reclaiming a seat withdraws that player's replay vote.
+Successful release enters evacuation. Each player walks to H10; once both have arrived, the shared You escaped outcome lists all four completed systems. Either player can request or cancel a replay. Both connected players must request it before the room returns to the lobby. The room code, seats, and chosen roles are retained, while all puzzle progress, readiness, and replay votes reset. Players may switch roles in the lobby before starting again. Disconnecting or reclaiming a seat withdraws that player's replay vote.
 
 Each room snapshot includes a run identifier. Puzzle and transition requests from the browser carry it. Returning to the lobby through replay, a player leaving, or seat expiration rotates the identifier and rejects stale or untagged puzzle requests from the previous run. Legacy untagged actions remain supported during the initial run. Replay requests always require the matching run identifier.
 
@@ -99,13 +141,22 @@ Each room snapshot includes a run identifier. Puzzle and transition requests fro
 | AC-03 | As a player, I receive my role's information. | The server sends only the clues and controls available to the player's current role and phase. Another room cannot receive this room's state. |
 | AC-04 | As a team, we can solve the power puzzle. | The documented solution advances the phase. Incorrect input trips the panel. Reset restores its initial puzzle state without losing the room. |
 | AC-05 | As a team, we can solve the pressure puzzle. | Control operates six three-position valves. Equipment reads three private gauges, target bands, and a pipe diagram. Both stages require all three readings in range. Stage-two reset preserves stage-one completion, and random configurations remain stable on reconnect. |
-| AC-06 | As a team, we can escape. | After the distress signal, the documented hatch code, both arming steps, and both connected players enable release from the control room. Disconnect withdraws the affected arm. Both players see the escape outcome and can jointly request a replay. Both players receive the completion state. Early release requests are rejected. |
+| AC-06 | As a team, we can escape. | After the distress signal, the documented hatch code, both arming steps, and both connected players enable release from the control room. Disconnect withdraws the affected arm. After release, both players must reach H10 before seeing the escape outcome and jointly requesting a replay. Both players receive the completion state. Early release requests are rejected. |
 | AC-07 | As a player, my browser stays synchronized. | Valid actions update both connected players' appropriate views without refreshing. Concurrent or repeated actions cannot bypass phase requirements or apply one accepted action twice. |
 | AC-08 | As a disconnected player, I can return. | Refresh or a temporary disconnect allows the same browser to reclaim its seat using a private session credential. A fresh state snapshot restores the correct view. The partner sees connection status. |
 | AC-09 | As a keyboard or screen-reader user, I can play. | All controls have accessible names, visible focus, and keyboard operation. Status changes are announced appropriately. Clues convey meaning through text or symbols in addition to color. |
 | AC-10 | As a reviewer, I can reproduce the demo. | The README documents installation, starting client and server, automated checks, and a two-browser walkthrough from room creation to escape. |
-| AC-11 | As a team, we can send a distress signal. | The equipment-room player operates the transmitter using the control-room player's private chart. Correct transmission unlocks hatch preparation. |
+| AC-11 | As a team, we can send a distress signal. | Equipment identifies a randomized relay using Control's directory, then decodes two private replies with Control's key and packet rules. Coarse/fine frequency dials and three checkpointed exchanges lead to hatch preparation. |
 | AC-12 | As either player, I get to operate two puzzles. | Equipment has primary controls in puzzles 1 and 3. Control has primary controls in puzzles 2 and 4. The partner supplies necessary information in every puzzle. |
+
+### Maze acceptance criteria
+
+- Normal starts place Equipment at G1 in the first supplied maze and Control at E1 in the second, preserving all source walls.
+- Only the owner can move their avatar or operate their role's panel. A panel opens only while standing on its approved station.
+- Each of the eight colored gates opens only when the partner stands on its exact matching plate and puzzle prerequisites are met. Leaving closes it immediately, including after a crossing or reconnect. No latch or gate-checkpoint state is stored.
+- The four approved handoffs lead to the four paired stations in order, and all reachable joint movement states remain recoverable with cooperation.
+- Releasing the hatch enters evacuation. One player reaching H10 does not finish; both exits are required. Replay restores the two original starting cells and a new run identifier.
+- Keyboard movement does not flicker movement buttons or force a page scroll. Color letters and coordinate labels supplement visual color cues.
 
 ## Local testing controls
 

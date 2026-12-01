@@ -2,7 +2,7 @@ import { pressureProcedure } from './helpers/pressure.ts'
 import { restorePower } from './helpers/power.ts'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { Lobby } from '../server/lobby.ts'
+import { Lobby } from './helpers/puzzleLobby.ts'
 
 function crew() {
   const lobby = new Lobby(

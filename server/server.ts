@@ -18,6 +18,25 @@ function parseActionRequest(value: unknown): Request {
   if (!value || typeof value !== 'object') throw new Error('Invalid request.')
   const data = value as Record<string, unknown>
   switch (data.type) {
+    case 'navigate':
+      if (
+        typeof data.direction === 'string' &&
+        ['up', 'down', 'left', 'right'].includes(data.direction) &&
+        typeof data.runId === 'string' &&
+        typeof data.actionId === 'string' &&
+        /^[a-zA-Z0-9-]{1,64}$/.test(data.actionId)
+      )
+        return {
+          type: 'navigate',
+          direction: data.direction as 'up' | 'down' | 'left' | 'right',
+          runId: data.runId,
+          actionId: data.actionId,
+        }
+      break
+    case 'console':
+      if (typeof data.open === 'boolean' && typeof data.runId === 'string')
+        return { type: 'console', open: data.open, runId: data.runId }
+      break
     case 'hatch':
     case 'transmitter':
     case 'pressure':
@@ -84,7 +103,7 @@ function parseActionRequest(value: unknown): Request {
           frequencyKHz &&
           bearing &&
           typeof settings.code === 'string' &&
-          /^[0-9]{4}$/.test(settings.code)
+          /^(?:[0-9]{4})?$/.test(settings.code)
         )
           return {
             type: 'transmitter',
@@ -201,7 +220,8 @@ function parseRequest(value: unknown): Request {
     'actionId' in request ||
     request.type === 'continue' ||
     request.type === 'skip' ||
-    request.type === 'replay'
+    request.type === 'replay' ||
+    request.type === 'console'
   ) {
     const runId = (value as Record<string, unknown>).runId
     if (
@@ -273,14 +293,14 @@ export function createLobbyServer(
   }, 10_000)
   timer.unref()
 
-  function limitRequests(key: string, message: string) {
+  function limitRequests(key: string, message: string, maximum = 120) {
     let budget = budgets.get(key)
     if (!budget || Date.now() - budget.since >= 60_000) {
       budget = { count: 0, since: Date.now() }
       budgets.set(key, budget)
     }
     budget.count += 1
-    if (budget.count > 120) throw new Error(message)
+    if (budget.count > maximum) throw new Error(message)
   }
 
   io.on('connection', (socket) => {
@@ -288,9 +308,14 @@ export function createLobbyServer(
       if (typeof acknowledge !== 'function') return
       let reply: Reply
       try {
+        const movement =
+          !!raw &&
+          typeof raw === 'object' &&
+          (raw as { type?: unknown }).type === 'navigate'
         limitRequests(
-          `socket:${socket.id}`,
+          `${movement ? 'movement' : 'socket'}:${socket.id}`,
           'Too many requests. Wait a minute and try again.',
+          movement ? 600 : 120,
         )
         const request = parseRequest(raw)
         if (
@@ -305,6 +330,23 @@ export function createLobbyServer(
         }
         sweep()
         switch (request.type) {
+          case 'navigate':
+            reply = {
+              ok: true,
+              room: lobby.navigate(
+                socket.id,
+                request.direction,
+                request.runId,
+                request.actionId,
+              ),
+            }
+            break
+          case 'console':
+            reply = {
+              ok: true,
+              room: lobby.console(socket.id, request.open, request.runId),
+            }
+            break
           case 'create':
             reply = { ok: true, ...lobby.create(socket.id) }
             break

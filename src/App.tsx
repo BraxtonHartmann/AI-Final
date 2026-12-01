@@ -7,6 +7,7 @@ import { PressurePanel } from './PressurePanel'
 import { TransmitterPanel } from './TransmitterPanel'
 import { HatchPanel } from './HatchPanel'
 import { EscapePanel } from './EscapePanel'
+import { StationMap } from './StationMap'
 
 const roles: { id: Role; title: string; description: string }[] = [
   {
@@ -34,6 +35,10 @@ function App() {
     room?.players.length === 2 &&
     room.players.every((entry) => entry.connected && entry.role && entry.ready)
   const disabled = !connected || busy
+  const showPanels =
+    !room?.navigation ||
+    room.navigation.position.open ||
+    room.phase === 'escaped'
 
   return (
     <div className="app-shell">
@@ -64,7 +69,7 @@ function App() {
         <section className="mission-intro" aria-labelledby="mission-title">
           <p className="eyebrow">A two-player escape room</p>
           <h1 id="mission-title">
-            Two rooms.
+            Two wings.
             <br />
             One way out.
           </h1>
@@ -207,6 +212,26 @@ function App() {
                   </p>
                 </form>
               )}
+              {room.navigation && room.phase !== 'escaped' && (
+                <StationMap
+                  error={error}
+                  nextTarget={
+                    room.phase === 'power-complete'
+                      ? 'pressure'
+                      : room.phase === 'pressure-complete'
+                        ? 'transmitter'
+                        : room.phase === 'transmitter-complete'
+                          ? 'hatch'
+                          : undefined
+                  }
+                  navigation={room.navigation}
+                  runId={room.runId}
+                  disabled={
+                    disabled || room.players.some((entry) => !entry.connected)
+                  }
+                  send={send}
+                />
+              )}
               {room.phase === 'lobby' ? (
                 <>
                   <p className="muted">
@@ -302,6 +327,7 @@ function App() {
                   </div>
                 </>
               ) : (
+                showPanels &&
                 room.power && (
                   <PowerPanel
                     power={room.power}
@@ -314,7 +340,7 @@ function App() {
                   />
                 )
               )}
-              {room.pressure && (
+              {showPanels && room.pressure && (
                 <PressurePanel
                   pressure={room.pressure}
                   disabled={disabled}
@@ -325,7 +351,7 @@ function App() {
                   send={send}
                 />
               )}
-              {room.transmitter && (
+              {showPanels && room.transmitter && (
                 <TransmitterPanel
                   transmitter={room.transmitter}
                   disabled={disabled}
@@ -336,7 +362,7 @@ function App() {
                   send={send}
                 />
               )}
-              {room.hatch && room.phase !== 'escaped' && (
+              {showPanels && room.hatch && room.phase !== 'escaped' && (
                 <HatchPanel
                   hatch={room.hatch}
                   disabled={disabled}

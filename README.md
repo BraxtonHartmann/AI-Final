@@ -31,7 +31,32 @@ The default setup runs locally. Public hosting and access from other devices req
 
 A third player receives a room-full message. Invalid codes produce a readable error. A disconnected seat is reserved for five minutes. A room expires after thirty minutes without an accepted state change. Restarting the backend clears all rooms. A reconnect then returns the player to room entry with an expiration message.
 
+## Navigate the station
+
+Before power is restored, each player sees only about 1¾ cells around their character, with walls and closed gates blocking sight. Light follows open corridors rather than showing through partitions; areas left behind go dark again. Complete the full power sequence to restore both mazes' lighting; partial progress and trips keep them dark. Puzzle panels and the movement controls remain readable. Start a normal run to see the dark opening, since later-puzzle testing skips already complete power.
+
+A normal start uses the two approved 10×10 SVG mazes, with **Equipment at G1** and **Control at E1**. Columns run A–J and rows 1–10. Click the maze and use **WASD / arrow keys**, or the movement buttons. Step onto the current numbered station, then press **E**, **Enter**, or its **Open** button.
+
+**Colored plates open matching gates in the other player's maze. Gates close immediately when the holder steps off, with no latching—even after someone crosses.** Round lettered markers are plates, bars are gates, and dashed colored bars are open gates. Players trade who holds and who moves:
+
+| Before puzzle | Control holds | Equipment then holds | Paired stations: Equipment / Control |
+| --- | --- | --- | --- |
+| Power | Blue at C1 | Red at C3 | F3 / F3 |
+| Pressure | Green at H1 | Gold at D7 | E6 / H4 |
+| Transmitter | Purple at J7 | Cyan at H6 | H5 / H7 |
+| Hatch | Pink at E8 | Orange at I10 | I9 / H9 |
+
+For example, Control holds Blue while Equipment crosses the Blue gate and reaches Red. Equipment then holds Red while Control crosses its Red gate and reaches the power instructions. Once Control is across, Equipment can release Red and walk to the breaker panel. Coordinate before releasing each plate.
+
+Equipment's stations are **Breaker panel → Pressure gauges → Transmitter panel → Hatch instructions**. Control's are **Breaker reset instructions → Pressure valve panel → Transmitter decoding instructions → Hatch release panel**. Completing each system opens the next progress seals. Use Continue or **Set next objective** to advance the objective, then navigate the next handoff.
+
+**Back to station map** preserves puzzle progress. Refresh restores location and panel state; gates always reflect the partner's current plate occupancy. Movement pauses while a partner reconnects. After hatch release, **both players walk to H10** before escaping. Replay restores the original starts. Testing-only skips still land at open target stations, without latching any gate.
+
+The source SVGs are preserved in `server/mazes/`; their exact walls are checked against `server/maze-layouts.ts`. Fixed layouts replace the earlier clearance/latching prototype. The main puzzles continue to randomize as documented below.
+
 ## First puzzle walkthrough
+
+Equipment sees eight symbol-only switches with recessed metal mounts, animated chrome handles, symbol lighting, and pilot lamps. The panel briefly dips on a trip and its supply lights come online after restoration. Reduced-motion preferences disable these effects.
 
 Equipment sees eight symbol-only switches. Control sees two private instruction blocks, each with a small completion lamp. Each new run selects one of six valid paths and differs from the preceding run. Start with every switch off and follow the analyst’s current instructions. One example is:
 
@@ -50,12 +75,14 @@ The server enforces this development capability. Production startup and the defa
 
 ## Second puzzle walkthrough
 
-Control operates six symbol-marked valves, each with **Closed**, **Half**, and **Full** positions. Equipment reads three gauges, each chamber's safe band, and a private pipe diagram showing pressure change per valve notch. Each valve affects two chambers, so players coordinate adjustments and observe all three results.
+Control operates six symbol-marked valves, each with **Closed**, **Half**, and **Full** positions. Equipment reads three needle gauges with red/amber/green zones, each chamber's safe band, and a private pipe diagram showing pressure change per valve notch. Each valve affects two chambers, so players coordinate adjustments and observe all three results.
 
 1. **Equalize inner chambers.** Bring all three gauges into 47–53 kPa, then choose **Run pump**.
 2. **Prepare outer airlock.** The outer circuit changes the pressure load. Bring A into 50–54, B into 55–59, and C into 52–56 kPa, then run the pump again.
 
-There are six randomized starting configurations with different valve positions and pressure loads. Each new run uses a different configuration from the preceding one. All configurations have validated solutions. Closing reverses a valve's contribution, and pressure changes only when a setting or stage changes.
+There are six randomized starting configurations with different valve positions and pressure loads. Each new run uses a different configuration from the preceding one. Each stage has 3–5 valid valve combinations out of 729 (under 1%). First-stage solutions require at least three valve changes; stage two requires at least two more. The green bands and valve effects remain narrow and unchanged. Closing reverses a valve's contribution, and pressure changes only when a setting or stage changes.
+
+Valve wheels and gauge needles animate smoothly between settings, with reduced-motion preferences respected. Each dial's green arc is its exact safe band. Red and amber are unsafe. Readings and safe-range text remain available alongside the needles. **All three needles must be in green, then Control presses Run pump. Completion is manual**, not automatic.
 
 **Reset stage** restores the current stage's starting settings. During stage two, it returns to the accepted first-stage configuration and preserves that completed stage. Refresh restores the current stage and valve settings. Both players must remain connected to operate controls. An unsafe pump attempt produces an interlock message and preserves progress.
 
@@ -63,11 +90,15 @@ After both stages are complete, choose **Continue to transmitter**.
 
 ## Third puzzle walkthrough
 
-Equipment operates the radio while Control reads a private transmission chart. Control identifies the **Rescue** service and reads out **5.6 MHz**, **west**, and signal code **7314**. Equipment selects those values, chooses **Apply settings**, then **Transmit applied settings**.
+Equipment operates the radio while Control reads a private relay directory and decoding key. Each run selects one of six relay/reply variants.
 
-The radio starts at 4.2 MHz/north with an unset code. An incorrect transmission gives both players a **No acknowledgment** message and allows another attempt. **Reset radio** restores the initial settings while retaining completed power and drainage. The radio transmits the last applied configuration. Unsaved form edits are drafts, and only applied settings return after a refresh. Signal codes contain exactly four digits.
+1. Equipment reports the **beacon identifier**. Control looks it up and supplies the matching frequency and antenna direction. Turn the **Coarse dial** (100 kHz per step) and **Fine dial** (10 kHz per step) by dragging up/down, pressing arrow keys, or using the −/+ buttons. Choose **Apply settings**, then **Locate relay**. No code is needed yet.
+2. Equipment reads the received four-symbol **Relay challenge**. Control translates it with the private symbol key. Enter all four digits, apply, then **Send decoded challenge**.
+3. Equipment reads the new **Rescue reply**. Control translates the symbols, rearranges the digits using its displayed position order, and adds the displayed shift to each digit, wrapping 10 to 0. Keep leading zeroes. Apply the resulting code and choose **Transmit distress packet**.
 
-A correct transmission gives both players a rescue acknowledgment and locks the radio. Choose **Continue to hatch** to enter the final puzzle. The frequencies and codes are fictional game settings for this first version.
+For example, translated digits 2, 7, 0, 5 with order 3 → 1 → 4 → 2 and shift 1 become 1368. Use your run's actual key and rules.
+
+A wrong transmission preserves completed stages. **Reset stage** restores the current checkpoint's frequency/direction and clears the code. Refresh restores applied settings, the current reply, and completed stages. Unsaved changes are local drafts. Both players must be connected to operate the radio. Successful rescue acknowledgment enables **Continue to hatch**. Frequencies and protocols are fictional game settings.
 
 ## Final hatch and replay walkthrough
 
@@ -75,7 +106,7 @@ Equipment reads the ordered plate **Triangle → Wave → Anchor → Ring** and 
 
 Each player then arms their own side. Control chooses **Release hatch** once both sides are armed. Both players must be connected. Refreshing or disconnecting withdraws the affected player's arm, so that player must arm again after returning. Authorization remains saved. **Reset keypad and arms** clears the code authorization and both arms without losing earlier systems.
 
-Both players see **You escaped**. Each can choose **Play again** or cancel their request. Once both agree, they return to the same room's lobby with their seats and roles retained. All puzzle progress and readiness reset, and the players can switch roles before starting again. A disconnected player's replay vote is withdrawn.
+After release, both players walk to **H10** in their respective mazes. Once both arrive, they see **You escaped**. Each can choose **Play again** or cancel their request. Once both agree, they return to the same room's lobby with their seats and roles retained. All puzzle progress and readiness reset, and the players can switch roles before starting again. A disconnected player's replay vote is withdrawn.
 
 Run identifiers rotate when a run resets through replay, leaving, or seat expiration. The server rejects commands tagged for the previous run, preventing a delayed action from affecting the next game. The browser automatically includes the current identifier on puzzle and transition requests.
 
@@ -101,9 +132,11 @@ flowchart LR
 - `src/` contains the React interface and reconnecting Socket.IO client.
 - `shared/protocol.ts` defines messages and public room snapshots.
 - `server/lobby.ts` owns room capacity, roles, readiness, expiration, session ownership, and authorized puzzle actions.
+- `server/navigation.ts` validates maze steps, hold-only colored gates, station access, and exit positions.
+- `server/maze-layouts.ts` contains the approved geometry and gate/plate/station placements; `server/mazes/` preserves the original SVGs.
 - `server/power.ts` implements the deterministic breaker rules and builds role-specific puzzle views.
 - `server/pressure.ts` derives pressure from valve settings, enforces the pump interlock, and filters readings and controls by role.
-- `server/transmitter.ts` checks radio settings, handles unanswered/acknowledged transmissions, and keeps the chart separate from the applied settings.
+- `server/transmitter.ts` selects relay/reply variants, validates three checkpointed exchanges, and filters decoding material by role.
 - `server/hatch.ts` validates code authorization, individual arming, release, and role-specific maintenance instructions.
 - `server/server.ts` validates network requests, limits actions per connection and room-entry attempts per address, and sends room snapshots only to their members.
 - `tests/` contains rule, transport, and browser tests.
@@ -123,7 +156,9 @@ npm audit
 
 The build checks frontend and backend TypeScript and produces frontend assets in dist. Production serving and deployment are pending. To preview the built frontend, start the backend with `CLIENT_ORIGIN=http://localhost:4173 npm run dev:server` in one terminal and run `npm run preview` in another. Stop the development backend first so port 3001 is available.
 
-Rule tests cover capacity, role ownership, ready/start gates, private recovery, readiness reset, expiration, and room isolation. Transport tests connect actual Socket.IO clients to verify competing role claims, unauthorized actions, malformed requests, and credential-based seat recovery. Power tests cover the twelve-action solution, on/off loops, wrong inputs, reset, hidden progress, private instruction blocks, stale requests, duplicate actions, partner disconnection, and refresh recovery. Pressure tests enumerate all 729 valve settings for both stages of all six configurations, verify bounded readings and solvability, and check safe pumping, checkpoint reset, randomized starts, private views, reconnects, and completion. Transmitter tests verify exact rescue settings, unanswered attempts, resets, private chart delivery, stage gates, malformed settings, duplicate IDs, stale versions, and reconnect recovery. Hatch and replay tests cover code rejection, authorization, individual arming, premature release, disconnect disarming, private manual delivery, replay cancellation and agreement, and stale requests from a completed run. Playwright tests exercise the lobby and all four puzzles in separate Chromium contexts, reject a third player, synchronize outcomes, verify a replay can start again, and check keyboard interaction and narrow-screen overflow.
+Maze tests compare the supplied SVG walls, exercise all eight gates closing after release and crossing, and exhaustively verify reachable joint states can finish. Raw lobby/transport checks cover station occupancy, movement replay protection, reconnect, and both exits being required after hatch release. Browser tests execute the actual four handoffs and the complete maze/puzzle/escape/replay route.
+
+Rule tests cover capacity, role ownership, ready/start gates, private recovery, readiness reset, expiration, and room isolation. Transport tests connect actual Socket.IO clients to verify competing role claims, unauthorized actions, malformed requests, and credential-based seat recovery. Power tests cover the twelve-action solution, on/off loops, wrong inputs, reset, hidden progress, private instruction blocks, stale requests, duplicate actions, partner disconnection, and refresh recovery. Pressure tests enumerate all 729 valve settings for both stages of all six configurations, verify bounded readings and solvability, and check safe pumping, checkpoint reset, randomized starts, private views, reconnects, and completion. Transmitter tests solve all six relay/reply variants, reject incorrect settings and packets, preserve checkpoints, verify private decoding material, and cover stage gates, malformed settings, duplicate IDs, stale versions, and reconnect recovery. Hatch and replay tests cover code rejection, authorization, individual arming, premature release, disconnect disarming, private manual delivery, replay cancellation and agreement, and stale requests from a completed run. Playwright tests exercise the lobby and all four puzzles in separate Chromium contexts, reject a third player, synchronize outcomes, verify a replay can start again, and check keyboard interaction and narrow-screen overflow.
 
 Automated checks are AI-run evidence. Project-owner code review, keyboard and screen-reader review, and manual Chrome/Firefox/Safari verification remain to be recorded. The complete accessibility and security reviews described in SPEC.md remain capstone milestones.
 

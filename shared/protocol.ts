@@ -22,10 +22,13 @@ export type HatchView = HatchState &
     | { role: 'equipment'; plate: string[]; legend: HatchSymbol[] }
   )
 
-export const radioFrequencies = [4200, 5600, 6800] as const
+export const radioFrequencies = Array.from(
+  { length: 401 },
+  (_, index) => 4000 + index * 10,
+)
 export const antennaBearings = ['north', 'east', 'south', 'west'] as const
 export interface RadioSettings {
-  frequencyKHz: (typeof radioFrequencies)[number]
+  frequencyKHz: number
   bearing: (typeof antennaBearings)[number]
   code: string
 }
@@ -35,7 +38,10 @@ export type TransmitterAction =
   | { type: 'reset' }
 export interface TransmitterState {
   status: 'active' | 'unanswered' | 'sent'
+  stage: 0 | 1 | 2
+  configuration: number
   settings: RadioSettings
+  checkpoint: RadioSettings
   version: number
 }
 export interface TransmissionRow {
@@ -44,10 +50,22 @@ export interface TransmissionRow {
 }
 export type TransmitterView = {
   status: TransmitterState['status']
+  stage: TransmitterState['stage']
   version: number
 } & (
-  | { role: 'equipment'; settings: RadioSettings }
-  | { role: 'control'; chart: TransmissionRow[]; targetService: string }
+  | {
+      role: 'equipment'
+      settings: RadioSettings
+      beacon: string
+      message: string[]
+    }
+  | {
+      role: 'control'
+      chart: TransmissionRow[]
+      legend: { symbol: string; digit: number }[]
+      order: number[]
+      shift: number
+    }
 )
 
 export const valves = [
@@ -140,16 +158,20 @@ export interface RoomView {
     | 'transmitter'
     | 'transmitter-complete'
     | 'hatch'
+    | 'evacuating'
     | 'escaped'
   players: PlayerView[]
   power?: PowerView
   pressure?: PressureView
   transmitter?: TransmitterView
   hatch?: HatchView
+  navigation?: NavigationView
   replay?: Record<Role, boolean>
 }
 
 export type Request =
+  | { type: 'navigate'; direction: Direction; runId: string; actionId: string }
+  | { type: 'console'; open: boolean; runId: string }
   | { type: 'create' }
   | { type: 'join'; code: string }
   | { type: 'resume'; code: string; token: string }
@@ -215,4 +237,48 @@ export interface ServerEvents {
   room: (room: RoomView) => void
   expired: () => void
   replaced: () => void
+}
+
+export type Direction = 'up' | 'down' | 'left' | 'right'
+export interface Explorer {
+  x: number
+  y: number
+  open: boolean
+}
+export interface MapPoint {
+  x: number
+  y: number
+}
+export interface MapGate {
+  id: string
+  color: string
+  edge: [MapPoint, MapPoint]
+  open: boolean
+  requiredSystem: number
+}
+export interface MapPlate {
+  id: string
+  color: string
+  position: MapPoint
+  held: boolean
+  partnerGate: [string, string]
+}
+export interface NavigationView {
+  lightsOn: boolean
+  role: Role
+  position: Explorer
+  sector: number
+  progress: number
+  layout: { width: number; height: number }
+  passages: [number, number][]
+  walls: number[][][]
+  gates: MapGate[]
+  plates: MapPlate[]
+  locks: { edge: [MapPoint, MapPoint]; requiredSystem: number; open: boolean }[]
+  stations: ({ name: string; system: number } & MapPoint)[]
+  target: { name: string; system: number } & MapPoint
+  exit: MapPoint
+  evacuating: boolean
+  atExit: boolean
+  partnerAtExit: boolean
 }

@@ -1,3 +1,4 @@
+import { visitConsoles } from './navigationProcedure'
 import { expect, test } from '@playwright/test'
 
 test('two browsers join, choose roles, recover after refresh, and enter together', async ({
@@ -47,6 +48,7 @@ test('two browsers join, choose roles, recover after refresh, and enter together
     await a.getByRole('button', { name: 'Ready up' }).click()
     await b.getByRole('button', { name: 'Ready up' }).click()
     await a.getByRole('button', { name: 'Enter station' }).click()
+    await visitConsoles(a, b)
     await expect(
       a.getByRole('heading', { name: 'Restore the power.' }),
     ).toBeVisible()

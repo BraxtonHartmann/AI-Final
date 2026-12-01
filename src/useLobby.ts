@@ -134,11 +134,12 @@ export function useLobby() {
     const socket = socketRef.current
     if (!socket?.connected || busyRef.current) return
     busyRef.current = true
-    setBusy(true)
+    const showBusy = request.type !== 'navigate'
+    if (showBusy) setBusy(true)
     setError('')
     try {
       const outgoing =
-        'actionId' in request ||
+        ('actionId' in request && request.type !== 'navigate') ||
         request.type === 'continue' ||
         request.type === 'skip'
           ? { ...request, runId: room?.runId }
@@ -161,7 +162,7 @@ export function useLobby() {
       socket.disconnect().connect()
     } finally {
       busyRef.current = false
-      setBusy(false)
+      if (showBusy) setBusy(false)
     }
   }
 

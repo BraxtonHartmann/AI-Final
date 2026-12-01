@@ -1181,6 +1181,22 @@ select:focus-visible {
 }
 .position-valve .valve-wheel {
   margin: 12px auto 25px;
+  transition:
+    transform 650ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 650ms ease;
+}
+.position-valve .valve-wheel > span {
+  position: relative;
+}
+.position-valve .valve-wheel > span::after {
+  content: '';
+  position: absolute;
+  top: -28px;
+  left: 5px;
+  width: 6px;
+  height: 12px;
+  border-radius: 2px;
+  background: #f5ca7b;
 }
 .position-1 {
   transform: rotate(45deg);
@@ -1272,5 +1288,558 @@ select:focus-visible {
   .pressure-puzzle .puzzle-heading {
     flex-wrap: wrap;
     margin-bottom: 20px;
+  }
+}
+
+.radio-dials {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2rem;
+}
+.radio-dial-control {
+  text-align: center;
+  flex: 1 1 130px;
+}
+.radio-dial {
+  width: 104px;
+  height: 104px;
+  margin: 1rem auto;
+  border: 5px solid #51747b;
+  border-radius: 50%;
+  background: radial-gradient(circle, #35505a, #142a33);
+  box-shadow: 0 5px 0 #07161d;
+  cursor: ns-resize;
+  touch-action: none;
+  position: relative;
+}
+.radio-dial:focus-visible {
+  outline: 3px solid #f5ca7b;
+  outline-offset: 5px;
+}
+.radio-dial[aria-disabled='true'] {
+  opacity: 0.5;
+  cursor: default;
+}
+.radio-dial span {
+  position: absolute;
+  inset: 8px 43px;
+  border-top: 23px solid #f5ca7b;
+  transition: transform 0.1s;
+  pointer-events: none;
+}
+.dial-buttons {
+  display: flex;
+  gap: 0.5rem;
+  justify-content: center;
+  margin-bottom: 0.5rem;
+}
+.frequency-display {
+  display: block;
+  text-align: center;
+  padding: 1rem;
+  background: #071d24;
+  color: #a3f3cb;
+  font: bold 2rem monospace;
+  border-radius: 8px;
+}
+.packet-symbols {
+  font-size: 2rem;
+  letter-spacing: 0.35rem;
+  overflow-wrap: anywhere;
+}
+.received-packet {
+  padding: 1rem;
+  border: 1px solid #51747b;
+  border-radius: 8px;
+}
+.decoding-key {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(90px, 1fr));
+  gap: 0.5rem;
+}
+.decoding-key span {
+  padding: 0.75rem;
+  border: 1px solid #51747b;
+  text-align: center;
+  font-size: 1.2rem;
+}
+.radio-stages {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 2rem;
+  padding-left: 1.5rem;
+}
+.radio-stages [aria-current='step'] {
+  color: #f5ca7b;
+  font-weight: bold;
+}
+@media (prefers-reduced-motion: reduce) {
+  .radio-dial span {
+    transition: none;
+  }
+}
+
+.station-exploration {
+  margin-top: 28px;
+}
+.map-mission h2 {
+  margin: 8px 0 12px;
+}
+.station-map {
+  border: 2px solid #587580;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #071923;
+}
+.station-map:focus-visible {
+  outline: 3px solid #f5ca7b;
+  outline-offset: 4px;
+}
+.station-map svg {
+  display: block;
+  width: 100%;
+  image-rendering: pixelated;
+}
+.explorer-sprite {
+  transition: transform 0.1s linear;
+}
+.map-location {
+  font-size: 14px;
+  color: #bed4d8;
+}
+.map-controls {
+  display: flex;
+  gap: 24px;
+  align-items: center;
+  margin: 18px 0;
+}
+.map-direction-pad {
+  display: grid;
+  grid-template-columns: repeat(3, 44px);
+  grid-template-rows: repeat(2, 44px);
+  gap: 4px;
+  flex-shrink: 0;
+}
+.map-direction-pad button {
+  padding: 0;
+  font-size: 22px;
+}
+.map-direction-pad .north {
+  grid-column: 2;
+}
+.map-direction-pad .west {
+  grid-column: 1;
+  grid-row: 2;
+}
+.map-direction-pad .south {
+  grid-column: 2;
+  grid-row: 2;
+}
+.map-direction-pad .east {
+  grid-column: 3;
+  grid-row: 2;
+}
+.map-legend {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  font-size: 13px;
+  color: #aac3cd;
+  border-top: 1px solid #395862;
+  padding-top: 14px;
+}
+@media (max-width: 500px) {
+  .map-controls {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .map-direction-pad {
+    align-self: center;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .explorer-sprite {
+    transition: none;
+  }
+}
+
+.station-map {
+  overflow: hidden;
+}
+.station-map svg {
+  min-width: 0;
+  max-width: 680px;
+  margin: auto;
+}
+.maze-coordinate {
+  fill: #a6c0ca;
+  font-size: 16px;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+.maze-marker,
+.maze-plate-letter {
+  font-size: 16px;
+  font-weight: 700;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+.map-station-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 8px 20px;
+}
+.map-station-list {
+  margin-top: 18px;
+  font-size: 14px;
+  color: #b4cbd0;
+}
+
+.pressure-dial {
+  display: block;
+  width: 100%;
+  max-width: 230px;
+  margin: 0 auto;
+  overflow: visible;
+}
+.gauge-bezel {
+  fill: #34505b;
+  stroke: #8ba5ac;
+  stroke-width: 2;
+}
+.gauge-face {
+  fill: #0b2029;
+  stroke: #07171e;
+  stroke-width: 3;
+}
+.dial-zone {
+  fill: none;
+  stroke-width: 12;
+}
+.dial-zone.danger {
+  stroke: #dc7776;
+}
+.dial-zone.warning {
+  stroke: #e5b85d;
+}
+.dial-zone.green {
+  stroke: #80d9a6;
+}
+.dial-tick {
+  stroke: #a9c0c7;
+  stroke-width: 1;
+}
+.dial-number {
+  fill: #dae7eb;
+  font: 10px monospace;
+  dominant-baseline: middle;
+  text-anchor: middle;
+}
+.dial-unit {
+  fill: #a4bcc5;
+  font-size: 10px;
+  text-anchor: middle;
+}
+.gauge-needle {
+  transform-origin: 100px 100px;
+  transition: transform 650ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.gauge-needle path {
+  fill: #f6f0dc;
+}
+.dial-hub {
+  fill: #bfd0d4;
+  stroke: #0b2029;
+  stroke-width: 2;
+}
+.pressure-gauge .gauge-accessible-meter {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+@media (prefers-reduced-motion: reduce) {
+  .gauge-needle,
+  .position-valve .valve-wheel {
+    transition: none;
+  }
+}
+
+/* Emergency-lit mechanical breaker panel. All lighting follows accepted state. */
+.power-console .breaker-faceplate {
+  position: relative;
+  padding: 26px;
+  border: 1px solid #799097;
+  border-radius: 10px;
+  background:
+    radial-gradient(
+      circle at 10px 10px,
+      #9bacaf 0 3px,
+      #172a31 4px 5px,
+      transparent 6px
+    ),
+    radial-gradient(
+      circle at calc(100% - 10px) 10px,
+      #9bacaf 0 3px,
+      #172a31 4px 5px,
+      transparent 6px
+    ),
+    radial-gradient(
+      circle at 10px calc(100% - 10px),
+      #9bacaf 0 3px,
+      #172a31 4px 5px,
+      transparent 6px
+    ),
+    radial-gradient(
+      circle at calc(100% - 10px) calc(100% - 10px),
+      #9bacaf 0 3px,
+      #172a31 4px 5px,
+      transparent 6px
+    ),
+    repeating-linear-gradient(0deg, transparent 0 2px, #bdcdd405 2px 3px),
+    linear-gradient(135deg, #31454e, #192b33 45%, #273e46);
+  box-shadow:
+    inset 0 2px 2px #b3c5ca26,
+    0 9px 18px #030e1566;
+  transition:
+    border-color 0.8s ease,
+    box-shadow 0.8s ease;
+}
+.power-console .breaker-switch {
+  position: relative;
+  gap: 12px;
+  padding: 22px 12px 18px;
+  border: 2px solid #4c646e;
+  border-radius: 7px;
+  background: linear-gradient(160deg, #213942, #0a1d26 65%);
+  box-shadow:
+    inset 0 1px 1px #a4b7bb30,
+    inset 0 -3px 5px #020b12,
+    0 3px 4px #030e15;
+  transition:
+    background-color 0.3s ease,
+    border-color 0.3s ease,
+    box-shadow 0.3s ease;
+}
+.power-console .breaker-switch:hover:not(:disabled) {
+  border-color: #a6bcc3;
+  box-shadow:
+    inset 0 1px 2px #becbd326,
+    0 4px 8px #020d18;
+}
+.power-console .breaker-switch:active:not(:disabled) {
+  transform: translateY(1px);
+}
+.power-console .breaker-symbol {
+  color: #b7c5cb;
+  text-shadow: 0 1px 2px #010a0f;
+  transition:
+    color 0.4s ease,
+    text-shadow 0.4s ease;
+}
+.power-console .energized .breaker-symbol {
+  color: #f5cf8d;
+  text-shadow: 0 0 14px #e7b45c66;
+}
+.switch-led {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #473c2e;
+  border: 1px solid #8b785a;
+  box-shadow: inset 0 1px 3px #06131b;
+  transition:
+    background-color 0.4s ease,
+    box-shadow 0.4s ease;
+}
+.power-console .energized .switch-led {
+  background: #f5c777;
+  box-shadow:
+    0 0 10px #efb95888,
+    inset 0 0 2px #fff0c7;
+}
+.power-console .switch-track {
+  position: relative;
+  display: block;
+  width: 62px;
+  height: 88px;
+  padding: 0;
+  border-radius: 24px;
+  background: radial-gradient(ellipse, #0d1b22 35%, #020b12 75%);
+  border: 2px solid #526b76;
+  box-shadow:
+    inset 0 4px 9px #000b,
+    0 1px 0 #94acb244;
+  perspective: 180px;
+}
+.power-console .switch-track::before {
+  content: '';
+  position: absolute;
+  left: 17px;
+  top: 30px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    #1c303a 30%,
+    #adbdc0 40%,
+    #425b65 65%,
+    #09171f 70%
+  );
+  box-shadow: 0 2px 3px #000a;
+}
+.power-console .switch-track > .switch-lever {
+  position: absolute;
+  left: 20px;
+  top: 17px;
+  width: 18px;
+  height: 50px;
+  border: 1px solid #b4c4c8;
+  border-radius: 7px;
+  background: linear-gradient(
+    90deg,
+    #3d535e,
+    #e0e7e7 42%,
+    #8ba1aa 65%,
+    #2e4856
+  );
+  box-shadow: 2px 5px 5px #0009;
+  transform: translateY(13px) rotateX(-28deg);
+  transform-origin: 50% 50%;
+  transition:
+    transform 340ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 340ms ease;
+}
+.power-console .energized .switch-lever {
+  transform: translateY(-13px) rotateX(28deg);
+  box-shadow: 2px 8px 8px #0009;
+}
+.switch-grip {
+  position: absolute;
+  left: -9px;
+  top: 5px;
+  width: 34px;
+  height: 23px;
+  border: 1px solid #bbcad0;
+  border-radius: 6px;
+  background: repeating-linear-gradient(
+    0deg,
+    #425b67 0 2px,
+    #9fadb3 2px 3px,
+    #5f747e 3px 5px
+  );
+  box-shadow:
+    inset 0 3px 3px #e4eded70,
+    0 3px 3px #030e17;
+}
+.power-console .switch-status {
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  font-size: 12px;
+}
+.panel-light-bank {
+  display: flex;
+  gap: 8px;
+  margin: 22px 0 -6px;
+  padding: 12px 18px;
+  border: 1px solid #455e68;
+  border-radius: 5px;
+  background: #081921;
+  box-shadow: inset 0 3px 5px #020a10;
+}
+.panel-light-bank span {
+  flex: 1;
+  height: 5px;
+  border-radius: 2px;
+  background: #4c493a;
+  box-shadow: inset 0 1px 2px #081219;
+  transition:
+    background-color 0.65s ease,
+    box-shadow 0.65s ease;
+}
+.power-console .power-lamp > span,
+.power-console .instruction-lamp {
+  transition:
+    background-color 0.5s ease,
+    box-shadow 0.5s ease,
+    color 0.5s ease;
+}
+.power-console .instruction-block {
+  background: linear-gradient(135deg, #15303b, #0a2029);
+  box-shadow: inset 0 1px 0 #7e9ca126;
+}
+.power-console .instruction-lamp.complete {
+  box-shadow: 0 0 13px #74d5a266;
+}
+.power-restored .panel-light-bank span {
+  background: #a3e6bd;
+  box-shadow: 0 0 12px #7bddaa99;
+}
+.power-restored .breaker-faceplate {
+  border-color: #9cc9b2;
+  box-shadow:
+    inset 0 0 30px #77d6a422,
+    0 0 22px #5fc99322;
+}
+.power-restored .energized .switch-led {
+  background: #a3e6bd;
+  box-shadow: 0 0 12px #7bddaa99;
+}
+.power-restored .breaker-symbol {
+  color: #c6ebd9;
+  text-shadow: 0 0 12px #9cdeb74d;
+}
+.power-tripped .breaker-faceplate {
+  border-color: #d2947e;
+  animation: breaker-trip-dip 450ms ease-out 1;
+}
+.power-tripped .switch-led {
+  background: #e68e7d;
+  box-shadow: 0 0 9px #d9776070;
+}
+@keyframes breaker-trip-dip {
+  0% {
+    filter: brightness(1);
+  }
+  35% {
+    filter: brightness(0.55);
+  }
+  100% {
+    filter: brightness(1);
+  }
+}
+.maze-darkness {
+  pointer-events: none;
+  transition: opacity 1.3s ease;
+}
+.maze-lighting-status {
+  padding: 12px 16px;
+  margin: 0;
+  color: #d2dfe3;
+  font-size: 14px;
+  background: #0a202a;
+}
+@media (max-width: 650px) {
+  .power-console .breaker-faceplate {
+    padding: 18px;
+    gap: 12px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .power-console *,
+  .power-console *::before,
+  .power-console *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+  .maze-darkness,
+  .maze-lantern {
+    transition: none;
   }
 }

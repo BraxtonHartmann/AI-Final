@@ -14,8 +14,8 @@ export function HatchPanel({ hatch, disabled, partnerConnected, send }: Props) {
   const authorized = hatch.status === 'authorized'
   const locked = disabled || !partnerConnected
   useEffect(() => {
-    heading.current?.focus()
-  }, [hatch.status])
+    heading.current?.focus({ preventScroll: true })
+  }, [])
   function act(action: HatchAction) {
     void send({
       type: 'hatch',
@@ -63,7 +63,7 @@ export function HatchPanel({ hatch, disabled, partnerConnected, send }: Props) {
         {hatch.role === 'equipment' ? (
           <>
             <div className="panel-instructions">
-              <h4>Maintenance instructions</h4>
+              <h4>Hatch instructions</h4>
               <p>
                 Read the plate from left to right. Use the legend to turn each
                 symbol into a digit, then tell your partner the release code.
@@ -103,7 +103,7 @@ export function HatchPanel({ hatch, disabled, partnerConnected, send }: Props) {
         ) : (
           <>
             <div className="panel-instructions">
-              <h4>Release keypad</h4>
+              <h4>Hatch release panel</h4>
               <p>
                 Your partner has the symbol plate and maintenance legend. Enter
                 their four-digit code, then authorize the release.

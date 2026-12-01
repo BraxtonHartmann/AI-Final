@@ -1,3 +1,5 @@
+import { visitConsoles, reachExits } from './navigationProcedure'
+import { contactRescue } from './transmitterProcedure'
 import { drainAirlock } from './pressureProcedure'
 import { solvePower, readPowerProcedure } from './powerProcedure'
 import { expect, test } from '@playwright/test'
@@ -5,7 +7,7 @@ import { expect, test } from '@playwright/test'
 test('crew completes all four systems, re-arms after refresh, escapes, and agrees to replay', async ({
   browser,
 }) => {
-  test.setTimeout(90_000)
+  test.setTimeout(180_000)
   const equipmentContext = await browser.newContext()
   const controlContext = await browser.newContext()
   try {
@@ -27,29 +29,23 @@ test('crew completes all four systems, re-arms after refresh, escapes, and agree
     await equipment.getByRole('button', { name: 'Ready up' }).click()
     await control.getByRole('button', { name: 'Ready up' }).click()
     await equipment.getByRole('button', { name: 'Enter station' }).click()
+    await visitConsoles(equipment, control)
     await solvePower(equipment, control)
     await control.getByRole('button', { name: 'Continue to airlock' }).click()
+    await visitConsoles(equipment, control)
     await drainAirlock(control, equipment)
     await equipment
       .getByRole('button', { name: 'Continue to transmitter' })
       .click()
-    await equipment
-      .getByLabel('Frequency', { exact: true })
-      .selectOption('5600')
-    await equipment
-      .getByLabel('Antenna direction', { exact: true })
-      .selectOption('west')
-    await equipment.getByLabel('Signal code', { exact: true }).fill('7314')
-    await equipment.getByRole('button', { name: 'Apply settings' }).click()
-    await equipment
-      .getByRole('button', { name: 'Transmit applied settings' })
-      .click()
+    await visitConsoles(equipment, control)
+    await contactRescue(equipment, control)
     await control.getByRole('button', { name: 'Continue to hatch' }).click()
+    await visitConsoles(equipment, control)
     await expect(
-      control.getByRole('heading', { name: 'Release keypad' }),
+      control.getByRole('heading', { name: 'Hatch release panel' }),
     ).toBeVisible()
     await expect(
-      equipment.getByRole('heading', { name: 'Maintenance instructions' }),
+      equipment.getByRole('heading', { name: 'Hatch instructions' }),
     ).toBeVisible()
     await expect(control.getByLabel('Hatch symbol order')).toHaveCount(0)
     await expect(
@@ -136,6 +132,7 @@ test('crew completes all four systems, re-arms after refresh, escapes, and agree
     await control
       .getByRole('button', { name: 'Release hatch', exact: true })
       .click()
+    await reachExits(equipment, control)
     for (const page of [equipment, control])
       await expect(
         page.getByRole('heading', { name: 'You escaped.' }),
@@ -169,6 +166,7 @@ test('crew completes all four systems, re-arms after refresh, escapes, and agree
     await equipment.getByRole('button', { name: 'Ready up' }).click()
     await control.getByRole('button', { name: 'Ready up' }).click()
     await control.getByRole('button', { name: 'Enter station' }).click()
+    await visitConsoles(equipment, control)
     const [firstSymbol] = await readPowerProcedure(control)
     await equipment
       .getByRole('button', { name: `${firstSymbol} switch`, exact: true })

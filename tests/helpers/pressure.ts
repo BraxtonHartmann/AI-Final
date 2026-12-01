@@ -20,7 +20,7 @@ export const pressureProcedure: PressureAction[] = [
   ...ids.map((valve, index) => ({
     type: 'valve' as const,
     valve,
-    position: ([2, 1, 0, 2, 0, 1] as const)[index],
+    position: ([2, 1, 0, 1, 0, 1] as const)[index],
   })),
   { type: 'pump' },
 ]

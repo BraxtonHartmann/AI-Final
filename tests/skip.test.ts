@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { Lobby } from '../server/lobby.ts'
+import { Lobby } from './helpers/puzzleLobby.ts'
 
 test('skip is disabled by default and needs both connected role holders', () => {
   const normal = new Lobby()
@@ -135,5 +135,34 @@ test('random pressure starts change between runs and remain stable on reset', ()
       configuration,
     )
     previous = configuration
+  }
+})
+
+test('radio variants change on new runs and survive stage reset', () => {
+  const lobby = new Lobby(Date.now, true)
+  const created = lobby.create('equipment')
+  lobby.join('control', created.room.code)
+  lobby.role('equipment', 'equipment')
+  lobby.role('control', 'control')
+  let previous = ''
+  for (let run = 0; run < 8; run++) {
+    const current = lobby.skip(
+      'equipment',
+      'transmitter',
+      lobby.view(created.room.code).runId,
+    )
+    assert.ok(current.transmitter?.role === 'equipment')
+    const beacon = current.transmitter.beacon
+    assert.notEqual(beacon, previous)
+    const reset = lobby.transmitter(
+      'equipment',
+      { type: 'reset' },
+      'radio-reset',
+      0,
+      current.runId,
+    )
+    assert.ok(reset.transmitter?.role === 'equipment')
+    assert.equal(reset.transmitter.beacon, beacon)
+    previous = beacon
   }
 })

@@ -1,3 +1,15 @@
+import { cellPoint, bothAtExit } from './navigation.ts'
+import { stationCells } from './maze-layouts.ts'
+import {
+  initialNavigation,
+  moveExplorer,
+  openConsole,
+  navigationView,
+  sectorForPhase,
+  unlockedSector,
+} from './navigation.ts'
+import type { NavigationState } from './navigation.ts'
+import type { Direction } from '../shared/protocol.ts'
 import { randomBytes, randomInt, randomUUID } from 'node:crypto'
 import type {
   HatchAction,
@@ -30,6 +42,7 @@ import {
 
 import {
   completedTransmitter,
+  nextTransmitterConfiguration,
   applyTransmitterAction,
   initialTransmitter,
   transmitterView,
@@ -59,6 +72,7 @@ interface Room {
   power: PowerState
   pressure: PressureState
   transmitter: TransmitterState
+  navigation: NavigationState
   actions: Map<string, string>
 }
 
@@ -143,8 +157,22 @@ export class Lobby {
       player?.role
         ? { transmitter: transmitterView(room.transmitter, player.role) }
         : {}),
-      ...((room.phase === 'hatch' || room.phase === 'escaped') && player?.role
+      ...((room.phase === 'hatch' ||
+        room.phase === 'evacuating' ||
+        room.phase === 'escaped') &&
+      player?.role
         ? { hatch: hatchView(room.hatch, player.role) }
+        : {}),
+      ...(player?.role && room.phase !== 'lobby'
+        ? {
+            navigation: navigationView(
+              room.navigation,
+              player.role,
+              sectorForPhase(room.phase),
+              unlockedSector(room.phase),
+              room.power.status === 'restored',
+            ),
+          }
         : {}),
       ...(room.phase === 'escaped' ? { replay: { ...room.replay } } : {}),
     }
@@ -202,7 +230,8 @@ export class Lobby {
       updatedAt: this.now(),
       power: initialPower(this.choosePowerPath(-1)),
       pressure: initialPressure(this.choosePressureConfiguration(-1)),
-      transmitter: initialTransmitter(),
+      transmitter: initialTransmitter(nextTransmitterConfiguration(-1)),
+      navigation: initialNavigation(),
       actions: new Map(),
     }
     this.rooms.set(code, room)
@@ -292,6 +321,9 @@ export class Lobby {
     room.pressure = initialPressure(
       this.choosePressureConfiguration(room.pressure.configuration),
     )
+    room.transmitter = initialTransmitter(
+      nextTransmitterConfiguration(room.transmitter.configuration),
+    )
     this.resetPuzzles(room)
     this.changed(room)
     return this.view(room.code, socketId)
@@ -362,9 +394,10 @@ export class Lobby {
   }
 
   private resetPuzzles(room: Room) {
+    room.navigation = initialNavigation()
     room.power = initialPower(room.power.path)
     room.pressure = initialPressure(room.pressure.configuration)
-    room.transmitter = initialTransmitter()
+    room.transmitter = initialTransmitter(room.transmitter.configuration)
     room.hatch = initialHatch()
     room.replay = { equipment: false, control: false }
     room.actions.clear()
@@ -403,6 +436,7 @@ export class Lobby {
       'transmitter',
       'transmitter-complete',
       'hatch',
+      'evacuating',
       'escaped',
     ]
     if (stages.indexOf(room.phase) >= stages.indexOf(target))
@@ -426,6 +460,8 @@ export class Lobby {
     )
       throw new Error('Wait for your partner to reconnect.')
     room.phase = target
+    room.navigation.equipment.open = false
+    room.navigation.control.open = false
     this.changed(room)
     return this.view(room.code, socketId)
   }
@@ -451,12 +487,24 @@ export class Lobby {
     room.pressure = initialPressure(
       this.choosePressureConfiguration(room.pressure.configuration),
     )
+    room.transmitter = initialTransmitter(
+      nextTransmitterConfiguration(room.transmitter.configuration),
+    )
     const index = ['power', 'pressure', 'transmitter', 'hatch'].indexOf(target)
     if (index > 0) room.power = completedPower(room.power.path)
     if (index > 1)
       room.pressure = completedPressure(room.pressure.configuration)
-    if (index > 2) room.transmitter = completedTransmitter()
+    if (index > 2)
+      room.transmitter = completedTransmitter(room.transmitter.configuration)
     room.phase = target
+    room.navigation.equipment = {
+      ...cellPoint(stationCells.equipment[index]),
+      open: true,
+    }
+    room.navigation.control = {
+      ...cellPoint(stationCells.control[index]),
+      open: true,
+    }
     this.changed(room)
     return this.view(room.code, socketId)
   }
@@ -477,6 +525,69 @@ export class Lobby {
     }
     this.changed(room)
     return this.view(room.code, socketId)
+  }
+
+  navigate(
+    socketId: string,
+    direction: Direction,
+    runId: string,
+    actionId: string,
+  ) {
+    const { room, player } = this.member(socketId)
+    this.checkRun(room, runId)
+    this.checkExploration(room, player)
+    const key = `${player.id}:${actionId}`
+    if (room.navigation.moves[key]) {
+      if (room.navigation.moves[key] !== direction)
+        throw new Error(
+          'Movement action ID was already used for a different direction.',
+        )
+      return this.view(room.code, socketId)
+    }
+    if (Object.keys(room.navigation.moves).length >= 4096)
+      throw new Error('Exploration move limit reached. Start a new run.')
+    room.navigation = moveExplorer(
+      room.navigation,
+      player.role!,
+      direction,
+      unlockedSector(room.phase),
+    )
+    room.navigation.moves = { ...room.navigation.moves, [key]: direction }
+    if (room.phase === 'evacuating' && bothAtExit(room.navigation))
+      room.phase = 'escaped'
+    this.changed(room)
+    return this.view(room.code, socketId)
+  }
+
+  console(socketId: string, open: boolean, runId: string) {
+    const { room, player } = this.member(socketId)
+    this.checkRun(room, runId)
+    this.checkExploration(room, player)
+    if (open && room.phase === 'evacuating')
+      throw new Error('Hatch released. Walk to the exit at H10.')
+    if (open)
+      room.navigation = openConsole(
+        room.navigation,
+        player.role!,
+        sectorForPhase(room.phase),
+      )
+    else
+      room.navigation = {
+        ...room.navigation,
+        [player.role!]: { ...room.navigation[player.role!], open: false },
+      }
+    this.changed(room)
+    return this.view(room.code, socketId)
+  }
+
+  private checkExploration(room: Room, player: Player) {
+    if (!player.role || room.phase === 'lobby' || room.phase === 'escaped')
+      throw new Error('Exploration requires an active station run.')
+    if (
+      room.players.length !== 2 ||
+      !room.players.every((entry) => entry.socketId)
+    )
+      throw new Error('Wait for your partner to reconnect before exploring.')
   }
 
   private applyPuzzle(
@@ -531,6 +642,10 @@ export class Lobby {
     }
     if (request.expectedVersion !== room[request.type].version)
       throw new Error('Panel changed. Check the latest state and try again.')
+    if (!player.role || !room.navigation[player.role].open)
+      throw new Error(
+        'Walk to your objective console and interact before using this panel.',
+      )
     if (room.actions.size >= 1024)
       throw new Error(
         'Puzzle action limit reached. Leave and start a new session.',
@@ -551,7 +666,11 @@ export class Lobby {
     } else {
       if (!player.role) throw new Error('Choose a role before using the hatch.')
       room.hatch = applyHatchAction(room.hatch, request.action, player.role)
-      if (room.hatch.status === 'open') room.phase = 'escaped'
+      if (room.hatch.status === 'open') {
+        room.phase = 'evacuating'
+        room.navigation.equipment.open = false
+        room.navigation.control.open = false
+      }
     }
     room.actions.set(key, fingerprint)
     this.changed(room)

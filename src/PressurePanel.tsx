@@ -1,3 +1,4 @@
+import { PressureGauge } from './PressureGauge'
 import { useEffect, useRef } from 'react'
 import { valves } from '../shared/protocol'
 import type {
@@ -24,8 +25,8 @@ export function PressurePanel({
 }: Props) {
   const heading = useRef<HTMLHeadingElement>(null)
   useEffect(() => {
-    heading.current?.focus()
-  }, [pressure.status, pressure.stage])
+    heading.current?.focus({ preventScroll: true })
+  }, [])
   const drained = pressure.status === 'drained'
   const locked = disabled || !partnerConnected || drained
   function act(action: PressureAction) {
@@ -75,8 +76,8 @@ export function PressurePanel({
       </p>
       {!partnerConnected && (
         <p className="notice" role="status">
-          Your partner is reconnecting. Valve controls will resume when both of
-          you are here.
+          Your partner is reconnecting. Pressure valve panel will resume when
+          both of you are here.
         </p>
       )}
       <div
@@ -93,7 +94,7 @@ export function PressurePanel({
         {pressure.role === 'control' ? (
           <>
             <div className="panel-instructions">
-              <h4>Valve controls</h4>
+              <h4>Pressure valve panel</h4>
               <p>
                 Your partner has the gauges and pipe diagram. Each valve affects
                 two chambers. Report its symbol and position, then coordinate
@@ -169,53 +170,21 @@ export function PressurePanel({
               <h4>Pressure gauges</h4>
               <p>
                 Your partner operates the valves. Read all three gauges and
-                their target bands. Use the pipe diagram to suggest changes,
-                then confirm the result before the next move.
+                their green zones. All three needles must be green before
+                Control can run the pump. Use the pipe diagram to suggest
+                changes, then confirm the result before the next move.
               </p>
             </div>
             <div className="gauge-grid" aria-live="polite" aria-atomic="true">
-              {pressure.readings.map((reading, index) => {
-                const [low, high] = pressure.safeRanges[index]
-                const condition =
-                  reading < low
-                    ? 'Below safe range'
-                    : reading > high
-                      ? 'Above safe range'
-                      : 'In safe range'
-                const label = `Chamber ${String.fromCharCode(65 + index)}`
-                return (
-                  <div
-                    className={`pressure-gauge ${condition === 'In safe range' ? 'safe' : ''}`}
-                    key={label}
-                  >
-                    <label htmlFor={`gauge-${index}`}>{label}</label>
-                    <p className="gauge-reading">
-                      {reading}
-                      <span> kPa</span>
-                    </p>
-                    <p className="gauge-target" id={`range-${index}`}>
-                      Target {low}–{high} kPa
-                    </p>
-                    <meter
-                      id={`gauge-${index}`}
-                      min={0}
-                      max={100}
-                      low={low}
-                      high={high}
-                      optimum={(low + high) / 2}
-                      value={reading}
-                      aria-valuetext={`${reading} kPa. ${condition}.`}
-                      aria-describedby={`range-${index}`}
-                    />
-                    <div className="gauge-scale" aria-hidden="true">
-                      <span>0</span>
-                      <span>50</span>
-                      <span>100 kPa</span>
-                    </div>
-                    <p className="gauge-condition">{condition}</p>
-                  </div>
-                )
-              })}
+              {pressure.readings.map((reading, index) => (
+                <PressureGauge
+                  key={index}
+                  index={index}
+                  reading={reading}
+                  low={pressure.safeRanges[index][0]}
+                  high={pressure.safeRanges[index][1]}
+                />
+              ))}
             </div>
             <section className="pipe-diagram" aria-labelledby="pipe-title">
               <h4 id="pipe-title">Pipe diagram</h4>

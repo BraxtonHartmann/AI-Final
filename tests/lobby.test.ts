@@ -1,7 +1,7 @@
 import { powerProcedure } from './helpers/power.ts'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { Lobby } from '../server/lobby.ts'
+import { Lobby } from './helpers/puzzleLobby.ts'
 
 test('room capacity, role ownership, readiness, and start gates', () => {
   const lobby = new Lobby(Date.now, false, () => 0, () => 0)

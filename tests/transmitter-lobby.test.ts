@@ -1,8 +1,9 @@
+import { contactRescue } from './helpers/transmitter.ts'
 import { drainAirlock } from './helpers/pressure.ts'
 import { restorePower } from './helpers/power.ts'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { Lobby } from '../server/lobby.ts'
+import { Lobby } from './helpers/puzzleLobby.ts'
 
 function crew() {
   const lobby = new Lobby(
@@ -98,20 +99,33 @@ test('transmitter tuning survives reconnect and deduplicates before and after re
   )
   assert.ok(returned.room.transmitter?.role === 'equipment')
   assert.deepEqual(returned.room.transmitter.settings, tune.settings)
-  const sent = lobby.transmitter(
+  const first = lobby.transmitter(
     'equipment-returned',
     { type: 'transmit' },
     'send',
     3,
   )
-  assert.equal(sent.phase, 'transmitter-complete')
+  assert.equal(first.phase, 'transmitter')
   assert.equal(
     lobby.transmitter('equipment-returned', { type: 'transmit' }, 'send', 3)
       .revision,
-    sent.revision,
+    first.revision,
   )
+  const sent = contactRescue(
+    lobby,
+    equipment.room.code,
+    'equipment-returned',
+    'control-returned',
+  )
+  assert.equal(sent.phase, 'transmitter-complete')
   assert.throws(
-    () => lobby.transmitter('equipment-returned', { type: 'reset' }, 'late', 4),
+    () =>
+      lobby.transmitter(
+        'equipment-returned',
+        { type: 'reset' },
+        'late',
+        sent.transmitter!.version,
+      ),
     /acknowledged/,
   )
   lobby.leave('equipment-returned')

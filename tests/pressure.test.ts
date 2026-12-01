@@ -11,7 +11,7 @@ import {
 import { valves } from '../shared/protocol.ts'
 
 const positions = [1, 0, 2, 0, 2, 1] as const
-const outer = [2, 1, 0, 2, 0, 1] as const
+const outer = [2, 1, 0, 1, 0, 1] as const
 
 test('three chambers require a safe pump action in each of two stages', () => {
   let state = initialPressure(0)
@@ -24,6 +24,11 @@ test('three chambers require a safe pump action in each of two stages', () => {
       position: positions[index],
     })
   assert.deepEqual(pressureReadings(state), [50, 50, 50])
+  assert.equal(
+    state.stage,
+    0,
+    'Green needles still require manual pump confirmation',
+  )
   state = applyPressureAction(state, { type: 'pump' })
   assert.equal(state.stage, 1)
   assert.equal(state.status, 'active')
@@ -38,7 +43,7 @@ test('three chambers require a safe pump action in each of two stages', () => {
   assert.equal(applyPressureAction(state, { type: 'pump' }).status, 'drained')
 })
 
-test('all six configurations and 729 valve settings per stage are bounded and have a solution', () => {
+test('every stage has three to five valid solutions, bounded readings, and an unsafe start', () => {
   const starts = new Set<string>()
   for (let configuration = 0; configuration < 6; configuration++) {
     const initial = initialPressure(configuration)
@@ -51,7 +56,9 @@ test('all six configurations and 729 valve settings per stage are bounded and ha
     assert.throws(() => applyPressureAction(initial, { type: 'pump' }), /safe/)
     const completed = completedPressure(configuration)
     assert.equal(completed.status, 'drained')
+    const stageSolutions: Set<string>[] = []
     for (const stage of [0, 1] as const) {
+      const accepted = new Set<string>()
       let solutions = 0
       for (let combination = 0; combination < 729; combination++) {
         let value = combination
@@ -64,17 +71,53 @@ test('all six configurations and 729 valve settings per stage are bounded and ha
           assert.ok(reading >= 0 && reading <= 100)
         const view = pressureView(state, 'equipment')
         assert.ok(view.role === 'equipment')
-        if (
-          view.readings.every(
-            (reading, index) =>
-              reading >= view.safeRanges[index][0] &&
-              reading <= view.safeRanges[index][1],
-          )
+        const safe = view.readings.every(
+          (reading, index) =>
+            reading >= view.safeRanges[index][0] &&
+            reading <= view.safeRanges[index][1],
         )
+        if (safe) {
           solutions++
+          accepted.add(JSON.stringify(state.valves))
+          const pumped = applyPressureAction(state, { type: 'pump' })
+          assert.equal(pumped.stage, 1)
+          assert.equal(pumped.status, stage === 0 ? 'active' : 'drained')
+        } else
+          assert.throws(
+            () => applyPressureAction(state, { type: 'pump' }),
+            /interlock/,
+          )
+        assert.equal(state.stage, stage)
       }
-      assert.ok(solutions > 0)
+      stageSolutions.push(accepted)
+      assert.ok(
+        solutions >= 3 && solutions <= 5,
+        `Configuration ${configuration + 1}, stage ${stage + 1}: ${solutions} solutions`,
+      )
     }
+    assert.ok(stageSolutions[0].size > 0 && stageSolutions[1].size > 0)
+    assert.ok(
+      [...stageSolutions[0]].every(
+        (solution) => !stageSolutions[1].has(solution),
+      ),
+      'Stage two must require different settings after every first-stage solution',
+    )
+    const changes = (a: Record<string, number>, b: Record<string, number>) =>
+      valves.filter((v) => a[v.id] !== b[v.id]).length
+    assert.ok(
+      [...stageSolutions[0]].every(
+        (s) => changes(initial.valves, JSON.parse(s)) >= 3,
+      ),
+      'Every first-stage solution needs at least three valve changes',
+    )
+    assert.ok(
+      [...stageSolutions[0]].every((a) =>
+        [...stageSolutions[1]].every(
+          (b) => changes(JSON.parse(a), JSON.parse(b)) >= 2,
+        ),
+      ),
+      'Stage two requires at least two further valve changes',
+    )
     const reset = applyPressureAction(initial, { type: 'reset' })
     assert.deepEqual(reset.valves, initial.valves)
     assert.equal(reset.configuration, configuration)

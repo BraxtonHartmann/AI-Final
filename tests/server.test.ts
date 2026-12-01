@@ -1,3 +1,5 @@
+import { routeToConsole, stationHandoffs } from './helpers/navigation.ts'
+import { decodeRadio } from './helpers/transmitter.ts'
 import { pressureProcedure } from './helpers/pressure.ts'
 import { powerProcedure } from './helpers/power.ts'
 import assert from 'node:assert/strict'
@@ -45,6 +47,47 @@ test('real clients handle role races, room isolation, reconnect, and invalid req
   ): Promise<Reply> {
     return socket.timeout(2000).emitWithAck('request', request)
   }
+  async function walk(
+    client: Socket<ServerEvents, ClientEvents>,
+    cell: number,
+  ) {
+    const own = await send(client, { type: 'start' })
+    assert.ok(own.ok && own.room?.navigation)
+    for (const direction of routeToConsole(own.room.navigation, {
+      x: cell % 10,
+      y: Math.floor(cell / 10),
+    }))
+      assert.ok(
+        (
+          await send(client, {
+            type: 'navigate',
+            direction,
+            runId: own.room.runId,
+            actionId: crypto.randomUUID(),
+          })
+        ).ok,
+      )
+  }
+  async function visitConsoles(
+    first: Socket<ServerEvents, ClientEvents>,
+    second: Socket<ServerEvents, ClientEvents>,
+  ) {
+    const initial = await send(first, { type: 'start' })
+    assert.ok(initial.ok && initial.room?.navigation)
+    const clientsByRole = { equipment: first, control: second }
+    for (const [role, cell] of stationHandoffs[initial.room.navigation.sector])
+      await walk(clientsByRole[role], cell)
+    for (const client of [first, second])
+      assert.ok(
+        (
+          await send(client, {
+            type: 'console',
+            open: true,
+            runId: initial.room.runId,
+          })
+        ).ok,
+      )
+  }
   const [a, b, c, other] = await Promise.all([
     connect(),
     connect(),
@@ -71,6 +114,28 @@ test('real clients handle role races, room isolation, reconnect, and invalid req
   await send(loser, { type: 'ready', ready: true })
   const started = await send(a, { type: 'start' })
   assert.ok(started.ok && started.room?.phase === 'power')
+  for (const invalid of [
+    {
+      type: 'navigate',
+      direction: ['up'],
+      runId: started.ok ? started.room?.runId : '',
+      actionId: 'bad-direction',
+    },
+    { type: 'navigate', direction: 'up', runId: 42, actionId: 'bad-run' },
+    {
+      type: 'navigate',
+      direction: 'up',
+      runId: started.ok ? started.room?.runId : '',
+      actionId: {},
+    },
+    {
+      type: 'console',
+      open: 'yes',
+      runId: started.ok ? started.room?.runId : '',
+    },
+  ])
+    assert.equal((await send(winner, invalid as unknown as Request)).ok, false)
+  await visitConsoles(winner, loser)
   const operatorView = await send(winner, { type: 'start' })
   const analystView = await send(loser, { type: 'start' })
   assert.ok(operatorView.ok && operatorView.room?.power?.role === 'equipment')
@@ -92,7 +157,9 @@ test('real clients handle role races, room isolation, reconnect, and invalid req
   }
   assert.equal((await send(loser, action)).ok, false)
   const broadcasts: string[] = []
-  winner.on('room', (room) => broadcasts.push(JSON.stringify(room)))
+  winner.on('room', (room) => {
+    if (room.power) broadcasts.push(JSON.stringify(room.power))
+  })
   const moved = await send(winner, action)
   assert.ok(moved.ok && moved.room?.power?.version === 1)
   const repeated = await send(winner, action)
@@ -162,6 +229,7 @@ test('real clients handle role races, room isolation, reconnect, and invalid req
   const gauges = await send(equipment, { type: 'continue' })
   assert.ok(gauges.ok && gauges.room?.pressure?.role === 'equipment')
   assert.equal('valves' in gauges.room.pressure, false)
+  await visitConsoles(equipment, control)
   const privateBroadcasts: string[] = []
   control.on('room', (room) => {
     if (room.pressure) privateBroadcasts.push(JSON.stringify(room.pressure))
@@ -241,6 +309,7 @@ test('real clients handle role races, room isolation, reconnect, and invalid req
     ).ok,
     false,
   )
+  await visitConsoles(equipment, control)
   const tune: Request = {
     type: 'transmitter',
     action: {
@@ -253,6 +322,8 @@ test('real clients handle role races, room isolation, reconnect, and invalid req
   assert.equal((await send(control, tune)).ok, false)
   assert.equal((await send(c, tune)).ok, false)
   for (const settings of [
+    { frequencyKHz: 5601, bearing: 'west', code: '7314' },
+    { frequencyKHz: 9000, bearing: 'west', code: '7314' },
     { frequencyKHz: '5600', bearing: 'west', code: '7314' },
     { frequencyKHz: 5600, bearing: 'up', code: '7314' },
     { frequencyKHz: 5600, bearing: 'west', code: 7314 },
@@ -287,7 +358,28 @@ test('real clients handle role races, room isolation, reconnect, and invalid req
     actionId: 'radio-send',
     expectedVersion: 1,
   })
-  assert.ok(sent.ok && sent.room?.phase === 'transmitter-complete')
+  assert.ok(sent.ok && sent.room?.phase === 'transmitter')
+  for (let stage = 0; stage < 3; stage++) {
+    const e = await send(equipment, { type: 'continue', target: 'transmitter' })
+    const c = await send(control, { type: 'continue', target: 'transmitter' })
+    assert.ok(e.ok && e.room?.transmitter && c.ok && c.room?.transmitter)
+    const settings = decodeRadio(e.room.transmitter, c.room.transmitter)
+    const t = await send(equipment, {
+      type: 'transmitter',
+      action: { type: 'tune', settings },
+      actionId: `decode-${stage}`,
+      expectedVersion: e.room.transmitter.version,
+    })
+    assert.ok(t.ok && t.room?.transmitter)
+    const response = await send(equipment, {
+      type: 'transmitter',
+      action: { type: 'transmit' },
+      actionId: `exchange-${stage}`,
+      expectedVersion: t.room.transmitter.version,
+    })
+    assert.ok(response.ok)
+    if (stage === 2) assert.equal(response.room?.phase, 'transmitter-complete')
+  }
   await send(control, { type: 'continue', target: 'transmitter' })
   assert.ok(radioBroadcasts.length > 0 && chartBroadcasts.length > 0)
   assert.ok(
@@ -304,6 +396,7 @@ test('real clients handle role races, room isolation, reconnect, and invalid req
   assert.ok(hatch.ok && hatch.room?.hatch?.role === 'control')
   assert.equal('plate' in hatch.room.hatch, false)
   assert.equal('legend' in hatch.room.hatch, false)
+  await visitConsoles(equipment, control)
   const runId = hatch.room.runId
   const manual = await send(equipment, { type: 'continue', target: 'hatch' })
   assert.ok(manual.ok && manual.room?.hatch?.role === 'equipment')
@@ -386,7 +479,15 @@ test('real clients handle role races, room isolation, reconnect, and invalid req
     expectedVersion: 3,
     runId,
   })
-  assert.ok(escaped.ok && escaped.room?.phase === 'escaped')
+  assert.ok(escaped.ok && escaped.room?.phase === 'evacuating')
+  assert.equal(
+    (await send(control, { type: 'replay', ready: true, runId })).ok,
+    false,
+  )
+  await walk(equipment, 97)
+  await walk(control, 97)
+  const arrived = await send(control, { type: 'start' })
+  assert.ok(arrived.ok && arrived.room?.phase === 'escaped')
   assert.ok(
     hatchBroadcasts.length > 0 &&
       hatchBroadcasts.every(
@@ -428,6 +529,7 @@ test('real clients handle role races, room isolation, reconnect, and invalid req
     ).ok,
     false,
   )
+  await visitConsoles(equipment, control)
   const newMove = await send(equipment, {
     type: 'power',
     action: { type: 'breaker', breaker: 'beacon' },

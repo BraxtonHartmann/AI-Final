@@ -1,8 +1,9 @@
+import { contactRescue } from './helpers/transmitter.ts'
 import { drainAirlock } from './helpers/pressure.ts'
 import { restorePower } from './helpers/power.ts'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { Lobby } from '../server/lobby.ts'
+import { Lobby } from './helpers/puzzleLobby.ts'
 
 function crew() {
   const lobby = new Lobby(
@@ -26,16 +27,7 @@ function reachHatch(lobby: Lobby) {
   lobby.continue('control')
   drainAirlock(lobby)
   lobby.continue('equipment', 'transmitter')
-  lobby.transmitter(
-    'equipment',
-    {
-      type: 'tune',
-      settings: { frequencyKHz: 5600, bearing: 'west', code: '7314' },
-    },
-    'tune',
-    0,
-  )
-  lobby.transmitter('equipment', { type: 'transmit' }, 'send', 1)
+  contactRescue(lobby, lobby.continue('equipment', 'transmitter').code)
   return lobby.continue('control', 'hatch')
 }
 

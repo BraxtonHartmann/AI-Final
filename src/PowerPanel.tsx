@@ -12,8 +12,8 @@ interface Props {
 export function PowerPanel({ power, disabled, partnerConnected, send }: Props) {
   const heading = useRef<HTMLHeadingElement>(null)
   useEffect(() => {
-    heading.current?.focus()
-  }, [power.status])
+    heading.current?.focus({ preventScroll: true })
+  }, [])
   const restored = power.status === 'restored'
   const tripped = power.status === 'tripped'
   function act(action: PowerAction) {
@@ -25,7 +25,7 @@ export function PowerPanel({ power, disabled, partnerConnected, send }: Props) {
     })
   }
   return (
-    <div className="power-puzzle">
+    <div className={`power-puzzle power-console power-${power.status}`}>
       <div className="puzzle-heading">
         <div>
           <p className="eyebrow">
@@ -74,8 +74,16 @@ export function PowerPanel({ power, disabled, partnerConnected, send }: Props) {
                 correct.
               </p>
             </div>
+            <div className="panel-light-bank" aria-hidden="true">
+              {Array.from({ length: 8 }, (_, i) => (
+                <span
+                  key={i}
+                  style={{ transitionDelay: restored ? `${i * 70}ms` : '0ms' }}
+                />
+              ))}
+            </div>
             <div
-              className="breaker-grid"
+              className="breaker-grid breaker-faceplate"
               role="group"
               aria-label="Breaker switches"
             >
@@ -94,11 +102,14 @@ export function PowerPanel({ power, disabled, partnerConnected, send }: Props) {
                       act({ type: 'breaker', breaker: breaker.id })
                     }
                   >
+                    <span className="switch-led" aria-hidden="true" />
                     <span className="breaker-symbol" aria-hidden="true">
                       {breaker.symbol}
                     </span>
                     <span className="switch-track" aria-hidden="true">
-                      <span />
+                      <span className="switch-lever">
+                        <span className="switch-grip" />
+                      </span>
                     </span>
                     <span className="switch-status">{on ? 'On' : 'Off'}</span>
                   </button>
@@ -116,7 +127,7 @@ export function PowerPanel({ power, disabled, partnerConnected, send }: Props) {
         ) : (
           <>
             <div className="panel-instructions">
-              <h4>Power procedures</h4>
+              <h4>Breaker reset instructions</h4>
               <p>
                 Start with every switch down. Read both blocks in order. Raise
                 means on, lower means off. Follow repeated symbols each time

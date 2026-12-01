@@ -1,3 +1,4 @@
+import { repairLobby, repairActionCount } from './helpers/hatch.ts'
 import { contactRescue } from './helpers/transmitter.ts'
 import { drainAirlock } from './helpers/pressure.ts'
 import { restorePower } from './helpers/power.ts'
@@ -28,14 +29,16 @@ function reachHatch(lobby: Lobby) {
   drainAirlock(lobby)
   lobby.continue('equipment', 'transmitter')
   contactRescue(lobby, lobby.continue('equipment', 'transmitter').code)
-  return lobby.continue('control', 'hatch')
+  const view = lobby.continue('control', 'hatch')
+  repairLobby(lobby, view.code)
+  return lobby.view(view.code, 'control')
 }
 
 function escape(lobby: Lobby) {
-  lobby.hatch('control', { type: 'submit', code: '4826' }, 'code', 0)
-  lobby.hatch('control', { type: 'arm', armed: true }, 'arm-control', 1)
-  lobby.hatch('equipment', { type: 'arm', armed: true }, 'arm-equipment', 2)
-  return lobby.hatch('control', { type: 'release' }, 'release', 3)
+  lobby.hatch('control', { type: 'submit', code: '4826' }, 'code', 0 + repairActionCount)
+  lobby.hatch('control', { type: 'arm', armed: true }, 'arm-control', 1 + repairActionCount)
+  lobby.hatch('equipment', { type: 'arm', armed: true }, 'arm-equipment', 2 + repairActionCount)
+  return lobby.hatch('control', { type: 'release' }, 'release', 3 + repairActionCount)
 }
 
 test('hatch is gated behind rescue and protects the equipment manual', () => {
@@ -61,7 +64,7 @@ test('hatch is gated behind rescue and protects the equipment manual', () => {
   assert.equal(lobby.continue('equipment').phase, 'hatch')
   assert.throws(
     () =>
-      lobby.hatch('equipment', { type: 'submit', code: '4826' }, 'denied', 0),
+      lobby.hatch('equipment', { type: 'submit', code: '4826' }, 'denied', 0 + repairActionCount),
     /Only/,
   )
   assert.throws(() => lobby.replay('control', true, current.runId), /Finish/)
@@ -73,24 +76,23 @@ test('reconnect withdraws arming, actions deduplicate, and stale concurrent arms
   const code = lobby.hatch(
     'control',
     { type: 'submit', code: '4826' },
-    'code',
-    0,
+    'code', 0 + repairActionCount,
   )
   assert.equal(
-    lobby.hatch('control', { type: 'submit', code: '4826' }, 'code', 0)
+    lobby.hatch('control', { type: 'submit', code: '4826' }, 'code', 0 + repairActionCount)
       .revision,
     code.revision,
   )
   assert.throws(
-    () => lobby.hatch('control', { type: 'reset' }, 'code', 0),
+    () => lobby.hatch('control', { type: 'reset' }, 'code', 0 + repairActionCount),
     /different/,
   )
-  lobby.hatch('equipment', { type: 'arm', armed: true }, 'equipment-arm', 1)
+  lobby.hatch('equipment', { type: 'arm', armed: true }, 'equipment-arm', 1 + repairActionCount)
   assert.throws(
-    () => lobby.hatch('control', { type: 'arm', armed: true }, 'stale-arm', 1),
+    () => lobby.hatch('control', { type: 'arm', armed: true }, 'stale-arm', 1 + repairActionCount),
     /changed/,
   )
-  lobby.hatch('control', { type: 'arm', armed: true }, 'control-arm', 2)
+  lobby.hatch('control', { type: 'arm', armed: true }, 'control-arm', 2 + repairActionCount)
   // Reclaiming an active seat also withdraws its armed state.
   const restored = lobby.resume(
     'equipment-returned',
@@ -100,7 +102,7 @@ test('reconnect withdraws arming, actions deduplicate, and stale concurrent arms
   assert.equal(restored.room.hatch?.armed.equipment, false)
   assert.equal(restored.room.hatch?.armed.control, true)
   assert.throws(
-    () => lobby.hatch('control', { type: 'release' }, 'blocked', 4),
+    () => lobby.hatch('control', { type: 'release' }, 'blocked', 4 + repairActionCount),
     /Both/,
   )
   lobby.disconnect('control')
@@ -109,8 +111,7 @@ test('reconnect withdraws arming, actions deduplicate, and stale concurrent arms
       lobby.hatch(
         'equipment-returned',
         { type: 'arm', armed: true },
-        'paused',
-        5,
+        'paused', 5 + repairActionCount,
       ),
     /reconnect/,
   )
@@ -126,24 +127,21 @@ test('reconnect withdraws arming, actions deduplicate, and stale concurrent arms
   lobby.hatch(
     'equipment-returned',
     { type: 'arm', armed: true },
-    'rearm-equipment',
-    5,
+    'rearm-equipment', 5 + repairActionCount,
   )
   lobby.hatch(
     'control-returned',
     { type: 'arm', armed: true },
-    'rearm-control',
-    6,
+    'rearm-control', 6 + repairActionCount,
   )
   const released = lobby.hatch(
     'control-returned',
     { type: 'release' },
-    'release',
-    7,
+    'release', 7 + repairActionCount,
   )
   assert.equal(released.phase, 'escaped')
   assert.equal(
-    lobby.hatch('control-returned', { type: 'release' }, 'release', 7).revision,
+    lobby.hatch('control-returned', { type: 'release' }, 'release', 7 + repairActionCount).revision,
     released.revision,
   )
 })

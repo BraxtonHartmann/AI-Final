@@ -1,3 +1,4 @@
+import { HatchRepairs } from './HatchRepairs'
 import { HatchMechanism } from './HatchMechanism'
 import { useEffect, useRef, useState } from 'react'
 import type { HatchAction, HatchView, Request, Role } from '../shared/protocol'
@@ -58,9 +59,10 @@ export function HatchPanel({ hatch, disabled, partnerConnected, send }: Props) {
           ? 'Code accepted. Each player must arm their own side, then Control can release the hatch.'
           : hatch.status === 'rejected'
             ? 'Code rejected. Check the symbol order with your partner and try again.'
-            : 'Rescue is standing by. Decode the maintenance plate to authorize release.'}
+            : hatch.repairStage !== 2 ? 'Exchange tools and complete both repair stages to unlock the authorization keypad.' : 'Repairs complete. Decode the maintenance plate to authorize release.'}
       </div>
-      <div className="puzzle-workspace">
+      <HatchRepairs hatch={hatch} locked={locked} act={act} />
+      {hatch.repairStage === 2 && <div className="puzzle-workspace">
         {hatch.role === 'equipment' ? (
           <>
             <div className="panel-instructions">
@@ -71,8 +73,8 @@ export function HatchPanel({ hatch, disabled, partnerConnected, send }: Props) {
               </p>
             </div>
             <ol className="hatch-plate" aria-label="Hatch symbol order">
-              {hatch.plate.map((id) => {
-                const symbol = hatch.legend.find((row) => row.id === id)!
+              {hatch.plate!.map((id) => {
+                const symbol = hatch.legend!.find((row) => row.id === id)!
                 return (
                   <li key={id}>
                     <span aria-hidden="true">{symbol.symbol}</span>
@@ -86,7 +88,7 @@ export function HatchPanel({ hatch, disabled, partnerConnected, send }: Props) {
               role="group"
               aria-label="Symbol digit legend"
             >
-              {hatch.legend.map((symbol) => (
+              {hatch.legend!.map((symbol) => (
                 <div key={symbol.id}>
                   <span aria-hidden="true">{symbol.symbol}</span>
                   <p>
@@ -193,6 +195,7 @@ export function HatchPanel({ hatch, disabled, partnerConnected, send }: Props) {
           </>
         )}
       </div>
+      }
       <HatchMechanism />
       <div className="hatch-arming">
         <h4>Release interlock</h4>

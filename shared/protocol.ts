@@ -1,11 +1,25 @@
 export type Role = 'equipment' | 'control'
 
+export type HatchTool = 'screwdriver' | 'cutters' | 'wrench'
+export type HatchMark = 'triangle' | 'wave' | 'ring'
+export type HatchWire = 'red' | 'blue' | 'yellow'
+export interface HatchRepair { open: boolean; switches: Record<HatchMark, boolean>; cut: boolean; tightened: boolean; tripped: boolean }
+export interface HatchGuide { switches: Record<HatchMark, boolean>; wire: HatchWire; bolt: HatchMark }
 export type HatchAction =
+  | { type: 'deposit'; tool: HatchTool }
+  | { type: 'collect' | 'open-panel' | 'reset-repair' }
+  | { type: 'isolate'; switch: HatchMark; on: boolean }
+  | { type: 'cut'; wire: HatchWire }
+  | { type: 'tighten'; bolt: HatchMark }
   | { type: 'submit'; code: string }
   | { type: 'arm'; armed: boolean }
   | { type: 'release' }
   | { type: 'reset' }
 export interface HatchState {
+  tools: Record<HatchTool, Role | 'box'>
+  box: HatchTool | null
+  repairStage: 0 | 1 | 2
+  repairs: Record<Role, HatchRepair>
   status: 'locked' | 'rejected' | 'authorized' | 'open'
   armed: Record<Role, boolean>
   version: number
@@ -16,10 +30,10 @@ export interface HatchSymbol {
   symbol: string
   digit: string
 }
-export type HatchView = HatchState &
+export type HatchView = Omit<HatchState, 'repairs'> & { ownRepair: HatchRepair; partnerRepair: { open: boolean; complete: boolean }; guide?: HatchGuide } &
   (
     | { role: 'control' }
-    | { role: 'equipment'; plate: string[]; legend: HatchSymbol[] }
+    | { role: 'equipment'; plate?: string[]; legend?: HatchSymbol[] }
   )
 
 export const radioFrequencies = Array.from(

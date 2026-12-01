@@ -1,3 +1,4 @@
+import { repairSteps, repairActionCount } from './helpers/hatch.ts'
 import { routeToConsole, stationHandoffs } from './helpers/navigation.ts'
 import { decodeRadio } from './helpers/transmitter.ts'
 import { pressureProcedure } from './helpers/pressure.ts'
@@ -447,6 +448,22 @@ test('real clients handle role races, room isolation, reconnect, and invalid req
     { type: 'replay', ready: true, runId: 'bad' },
   ])
     assert.equal((await send(control, request as unknown as Request)).ok, false)
+  for (const action of [
+    { type: 'deposit', tool: 'drill' },
+    { type: 'isolate', switch: 'triangle', on: 'true' },
+    { type: 'cut', wire: 'purple' },
+    { type: 'tighten', bolt: 'anchor' },
+  ]) assert.equal((await send(equipment, { type: 'hatch', action, actionId: 'malformed-tool', expectedVersion: 0, runId } as unknown as Request)).ok, false)
+  for (const [version, [role, action]] of repairSteps.entries()) {
+    const response = await send(role === 'equipment' ? equipment : control, { type: 'hatch', action, actionId: `repair-${version}`, expectedVersion: version, runId })
+    assert.ok(response.ok, response.ok ? '' : response.error)
+    if (version === 1) {
+      const duplicate = await send(equipment, { type: 'hatch', action, actionId: 'repair-1', expectedVersion: 1, runId })
+      assert.ok(duplicate.ok && response.ok && duplicate.room?.revision === response.room?.revision)
+      const stolen = await send(control, { type: 'hatch', action: { type: 'deposit', tool: 'wrench' }, actionId: 'steal-tool', expectedVersion: 2, runId })
+      assert.equal(stolen.ok, false)
+    }
+  }
   const hatchBroadcasts: string[] = []
   control.on('room', (room) => {
     if (room.hatch) hatchBroadcasts.push(JSON.stringify(room.hatch))
@@ -455,28 +472,28 @@ test('real clients handle role races, room isolation, reconnect, and invalid req
     type: 'hatch',
     action: { type: 'submit', code: '4826' },
     actionId: 'hatch-code',
-    expectedVersion: 0,
+    expectedVersion: 0 + repairActionCount,
     runId,
   })
   await send(control, {
     type: 'hatch',
     action: { type: 'arm', armed: true },
     actionId: 'control-arm',
-    expectedVersion: 1,
+    expectedVersion: 1 + repairActionCount,
     runId,
   })
   await send(equipment, {
     type: 'hatch',
     action: { type: 'arm', armed: true },
     actionId: 'equipment-arm',
-    expectedVersion: 2,
+    expectedVersion: 2 + repairActionCount,
     runId,
   })
   const escaped = await send(control, {
     type: 'hatch',
     action: { type: 'release' },
     actionId: 'release',
-    expectedVersion: 3,
+    expectedVersion: 3 + repairActionCount,
     runId,
   })
   assert.ok(escaped.ok && escaped.room?.phase === 'escaped')

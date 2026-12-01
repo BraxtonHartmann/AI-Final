@@ -1,3 +1,4 @@
+import { repairHatch } from './hatchProcedure'
 import { expect, test } from '@playwright/test'
 
 test('hatch hardware follows confirmed interlocks and opening respects reduced motion', async ({ browser }) => {
@@ -12,6 +13,8 @@ test('hatch hardware follows confirmed interlocks and opening respects reduced m
     await control.getByRole('button', { name: 'Control room analyst' }).click()
     await equipment.getByLabel('Testing tools · skip to puzzle').selectOption('hatch')
     await equipment.getByRole('button', { name: 'Skip to puzzle', exact: true }).click()
+    await expect(control.getByLabel('Release code', { exact: true })).toHaveCount(0)
+    await repairHatch(equipment, control)
     await expect(control.locator('.arming-lamp.is-armed')).toHaveCount(0)
     const release = control.getByRole('button', { name: 'Release hatch', exact: true })
     await expect(release).toBeDisabled()

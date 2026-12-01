@@ -1,3 +1,4 @@
+import { repairHatch } from './hatchProcedure'
 import { visitConsoles, reachExits } from './navigationProcedure'
 import { contactRescue } from './transmitterProcedure'
 import { drainAirlock } from './pressureProcedure'
@@ -41,6 +42,7 @@ test('crew completes all four systems, re-arms after refresh, escapes, and agree
     await contactRescue(equipment, control)
     await control.getByRole('button', { name: 'Continue to hatch' }).click()
     await visitConsoles(equipment, control)
+    await repairHatch(equipment, control)
     await expect(
       control.getByRole('heading', { name: 'Hatch release panel' }),
     ).toBeVisible()

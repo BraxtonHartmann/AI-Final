@@ -1,3 +1,4 @@
+import { repairLobby, repairActionCount } from './helpers/hatch.ts'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { Lobby } from '../server/lobby.ts'
@@ -94,11 +95,12 @@ test('timer starts on entry, finishes on confirmed hatch release, and resets for
   assert.equal(lobby.view(created.room.code, 'a').timing, undefined)
   const skipped = lobby.skip('a', 'hatch'), run = skipped.runId
   assert.equal(skipped.timing?.startedAt, 1000)
+  repairLobby(lobby, created.room.code, 'a', 'b')
   now = 71000
-  lobby.hatch('b', { type: 'submit', code: '4826' }, 'code', 0, run)
-  lobby.hatch('a', { type: 'arm', armed: true }, 'arm-a', 1, run)
-  lobby.hatch('b', { type: 'arm', armed: true }, 'arm-b', 2, run)
-  const released = lobby.hatch('b', { type: 'release' }, 'release', 3, run)
+  lobby.hatch('b', { type: 'submit', code: '4826' }, 'code', 0 + repairActionCount, run)
+  lobby.hatch('a', { type: 'arm', armed: true }, 'arm-a', 1 + repairActionCount, run)
+  lobby.hatch('b', { type: 'arm', armed: true }, 'arm-b', 2 + repairActionCount, run)
+  const released = lobby.hatch('b', { type: 'release' }, 'release', 3 + repairActionCount, run)
   assert.equal(released.phase, 'escaped')
   assert.deepEqual(released.timing, { startedAt: 1000, finishedAt: 71000, elapsedMs: 70000 })
   now = 99000

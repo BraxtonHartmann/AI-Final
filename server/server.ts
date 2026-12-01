@@ -55,6 +55,16 @@ function parseActionRequest(value: unknown): Request {
           actionId: data.actionId,
           expectedVersion: data.expectedVersion as number,
         }
+        if (['collect', 'open-panel', 'reset-repair'].includes(action.type as string))
+          return { type: 'hatch', action: { type: action.type as 'collect' | 'open-panel' | 'reset-repair' }, ...metadata }
+        if (action.type === 'deposit' && ['screwdriver', 'cutters', 'wrench'].includes(action.tool as string))
+          return { type: 'hatch', action: { type: 'deposit', tool: action.tool as 'screwdriver' | 'cutters' | 'wrench' }, ...metadata }
+        if (action.type === 'isolate' && ['triangle', 'wave', 'ring'].includes(action.switch as string) && typeof action.on === 'boolean')
+          return { type: 'hatch', action: { type: 'isolate', switch: action.switch as 'triangle' | 'wave' | 'ring', on: action.on }, ...metadata }
+        if (action.type === 'cut' && ['red', 'blue', 'yellow'].includes(action.wire as string))
+          return { type: 'hatch', action: { type: 'cut', wire: action.wire as 'red' | 'blue' | 'yellow' }, ...metadata }
+        if (action.type === 'tighten' && ['triangle', 'wave', 'ring'].includes(action.bolt as string))
+          return { type: 'hatch', action: { type: 'tighten', bolt: action.bolt as 'triangle' | 'wave' | 'ring' }, ...metadata }
         if (action.type === 'release' || action.type === 'reset')
           return { type: 'hatch', action: { type: action.type }, ...metadata }
         if (action.type === 'arm' && typeof action.armed === 'boolean')

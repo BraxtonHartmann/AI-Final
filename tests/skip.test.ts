@@ -1,3 +1,4 @@
+import { repairLobby, repairActionCount } from './helpers/hatch.ts'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { Lobby } from './helpers/puzzleLobby.ts'
@@ -55,17 +56,19 @@ test('every skip target initializes a playable puzzle and consistent prerequisit
         ).transmitter?.version,
         1,
       )
-    if (target === 'hatch')
+    if (target === 'hatch') {
+      repairLobby(lobby, view.code)
       assert.equal(
         lobby.hatch(
           'control',
           { type: 'submit', code: '4826' },
           'code',
-          0,
+          repairActionCount,
           view.runId,
         ).hatch?.status,
         'authorized',
       )
+    }
   }
 })
 

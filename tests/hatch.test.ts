@@ -1,9 +1,16 @@
+import { repairSteps } from './helpers/hatch.ts'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { initialHatch, applyHatchAction, hatchView } from '../server/hatch.ts'
 
-test('the hatch requires the correct code, both arms, and Control release', () => {
+function repairedHatch() {
   let state = initialHatch()
+  for (const [role, action] of repairSteps) state = applyHatchAction(state, action, role)
+  return state
+}
+
+test('the hatch requires the correct code, both arms, and Control release', () => {
+  let state = repairedHatch()
   assert.throws(
     () => applyHatchAction(state, { type: 'release' }, 'control'),
     /authorize/,
@@ -35,7 +42,7 @@ test('the hatch requires the correct code, both arms, and Control release', () =
 })
 
 test('only Control enters or resets the code and reset clears authorization and both arms', () => {
-  const initial = initialHatch()
+  const initial = repairedHatch()
   assert.throws(
     () =>
       applyHatchAction(initial, { type: 'submit', code: '4826' }, 'equipment'),
@@ -55,12 +62,12 @@ test('only Control enters or resets the code and reset clears authorization and 
 })
 
 test('only Equipment receives the symbol plate and maintenance legend', () => {
-  const equipment = hatchView(initialHatch(), 'equipment')
-  const control = hatchView(initialHatch(), 'control')
+  const equipment = hatchView(repairedHatch(), 'equipment')
+  const control = hatchView(repairedHatch(), 'control')
   assert.ok(equipment.role === 'equipment')
   assert.deepEqual(
-    equipment.plate.map(
-      (id) => equipment.legend.find((row) => row.id === id)?.digit,
+    equipment.plate!.map(
+      (id) => equipment.legend!.find((row) => row.id === id)?.digit,
     ),
     ['4', '8', '2', '6'],
   )

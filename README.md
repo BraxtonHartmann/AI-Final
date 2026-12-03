@@ -2,7 +2,7 @@
 
 A two-player browser escape room for the CS 3810 AI capstone. Players work from separate equipment and control-room screens to escape a submerged research station.
 
-The current build includes the real-time two-player lobby and all four initial puzzles, followed by a shared escape outcome and consensual replay. The four-puzzle plan alternates primary controls so each player operates two systems. The full initial gameplay flow is playable. Difficulty will be increased after the initial flow is built.
+The game includes a real-time two-player lobby, separate cooperative mazes, four puzzle systems, a timed escape finale, and consensual replay. Power, pressure, transmitter, and hatch repairs use randomized configurations. Primary controls alternate between roles, while both players repair the final hatch and exchange tools.
 
 ## Run locally
 
@@ -26,7 +26,7 @@ The default setup runs locally. Public hosting and access from other devices req
 3. Choose **Equipment operator** in one browser and **Control room analyst** in the other. A claimed role becomes unavailable to the partner.
 4. Choose **Ready up** in both browsers. **Enter station** becomes available only when both players have roles, are connected, and are ready.
 5. Refresh one browser. Its seat and role return, and its ready status resets. Mark it ready again.
-6. Choose **Enter station**. The operator sees four breaker switches. The analyst sees a wiring diagram and a damaged-circuit warning.
+6. Choose **Enter station** to start the shared timer and enter the separate mazes. Navigate together to the first numbered stations and open the consoles. Equipment operates eight symbol-only breaker switches; Control reads two private instruction blocks.
 7. Choose **Leave room** to release the seat. The remaining player returns to the lobby.
 
 A third player receives a room-full message. Invalid codes produce a readable error. A disconnected seat is reserved for five minutes. A room expires after thirty minutes without an accepted state change. Restarting the backend clears all rooms. A reconnect then returns the player to room entry with an expiration message.
@@ -58,7 +58,7 @@ The source SVGs are preserved in `server/mazes/`; their exact walls are checked 
 
 Equipment sees eight symbol-only switches with recessed metal mounts, animated chrome handles, symbol lighting, and pilot lamps. The panel briefly dips on a trip and its supply lights come online after restoration. Reduced-motion preferences disable these effects.
 
-Equipment sees eight symbol-only switches. Control sees two private instruction blocks, each with a small completion lamp. Each new run selects one of six valid paths and differs from the preceding run. Start with every switch off and follow the analyst’s current instructions. One example is:
+Control sees two private instruction blocks, each with a small completion lamp. Each new run selects one of six valid paths and differs from the preceding run. Start with every switch off and follow the analyst’s current instructions. One example is:
 
 - Auxiliary startup — raise △, raise ≈, lower △, raise ○, raise ⊥, lower ≈.
 - Airlock transfer — raise ◇, lower ○, raise △, lower ⊥, raise □, raise ≈.
@@ -92,7 +92,7 @@ After both stages are complete, choose **Continue to transmitter**.
 
 Equipment operates the radio while Control reads a private relay directory and decoding key. Each run selects one of six relay/reply variants.
 
-1. Equipment reports the **beacon identifier**. Control looks it up and supplies the matching frequency and antenna direction. Turn the **Coarse dial** (100 kHz per step) and **Fine dial** (10 kHz per step) by dragging up/down, pressing arrow keys, or using the −/+ buttons. Choose **Apply settings**, then **Locate relay**. No code is needed yet.
+1. Equipment reports the **beacon identifier**. Control looks it up and supplies the matching frequency and antenna direction. Turn the **Coarse dial** (100 kHz per step) and **Fine dial** (10 kHz per step) by dragging clockwise/counterclockwise around each knob, pressing arrow keys, or using the −/+ buttons. Each knob rotates independently while both adjust the same frequency. Choose **Apply settings**, then **Locate relay**. No code is needed yet.
 2. Equipment reads the received four-symbol **Relay challenge**. Control translates it with the private symbol key. Enter all four digits, apply, then **Send decoded challenge**.
 3. Equipment reads the new **Rescue reply**. Control translates the symbols, rearranges the digits using its displayed position order, and adds the displayed shift to each digit, wrapping 10 to 0. Keep leading zeroes. Apply the resulting code and choose **Transmit distress packet**.
 
@@ -121,10 +121,10 @@ Run identifiers rotate when a run resets through replay, leaving, or seat expira
 
 | Puzzle | Equipment room | Control room |
 | --- | --- | --- |
-| Restore power | Operate breakers | Read wiring diagram |
+| Restore power | Operate eight symbol-only breakers | Read two private instruction blocks |
 | Drain the airlock | Read three gauges and pipe diagram | Operate six three-position valves and pump |
-| Send a distress signal | Operate transmitter | Read transmission chart |
-| Release the hatch | Read status and maintenance instructions | Operate keypad and release |
+| Send a distress signal | Tune the radio and send packets | Read relay directory, symbol key, and decoding rules |
+| Release the hatch | Repair own panel, exchange tools, guide partner, and read final code clues | Repair own panel, exchange tools, guide partner, and operate keypad/release |
 
 ## Architecture
 
@@ -139,7 +139,7 @@ flowchart LR
 - `src/` contains the React interface and reconnecting Socket.IO client.
 - `shared/protocol.ts` defines messages and public room snapshots.
 - `server/lobby.ts` owns room capacity, roles, readiness, expiration, session ownership, and authorized puzzle actions.
-- `server/navigation.ts` validates maze steps, hold-only colored gates, station access, and exit positions.
+- `server/navigation.ts` validates maze steps, hold-only colored gates, and station access.
 - `server/maze-layouts.ts` contains the approved geometry and gate/plate/station placements; `server/mazes/` preserves the original SVGs.
 - `server/power.ts` implements the deterministic breaker rules and builds role-specific puzzle views.
 - `server/pressure.ts` derives pressure from valve settings, enforces the pump interlock, and filters readings and controls by role.
@@ -169,10 +169,15 @@ Rule tests cover capacity, role ownership, ready/start gates, private recovery, 
 
 The December 3 dependency scan and remediation are documented in [reports/security/README.md](reports/security/README.md), with before/after audit JSON. The initial five high-severity affected-package findings (two advisories) were fixed by patching the networking dependencies, including a scoped Engine.IO-client WebSocket override. The full post-fix audit reports zero known vulnerabilities. This is a dependency scan, not a complete security audit.
 
-Automated checks are AI-run evidence. Project-owner code review, keyboard and screen-reader review, and manual Chrome/Firefox/Safari verification remain to be recorded. The complete accessibility and security reviews described in SPEC.md remain capstone milestones.
+On December 3, the project owner confirmed that local setup works. The latest AI-run verification passed 48 rule/transport tests, build, and lint. All 12 Chromium browser cases were verified across the stable full run and the corrected scroll-test rerun; details are in the security record. Independent source-code review, screen-reader review, and broader Chrome/Firefox/Safari verification remain to be recorded. The complete accessibility and security reviews described in SPEC.md remain capstone milestones.
 
 ## Capstone records
 
-[SPEC.md](SPEC.md) defines the working scope and acceptance criteria. [PROMPT_LOG.md](PROMPT_LOG.md) records prompts, decisions, checks, and remediation. The presentation, reflection PDF, CI pipeline, and final reproducible deployment are future milestones.
+- [SPEC.md](SPEC.md): scope, architecture, and acceptance criteria.
+- [PROMPT_LOG.md](PROMPT_LOG.md): requests, decisions, actual checks, and remediation.
+- [Reflection report](output/pdf/Below_the_Surface_Reflection_Draft.pdf): six-page PDF; editable content and generator are in [reports/](reports/).
+- [Dependency security record](reports/security/README.md): scan findings, fixes, and before/after evidence.
+
+The project owner reports the presentation is complete. The final presentation files and gameplay recording are not currently tracked here; include them or their submission links when packaging the course deliverables. The classroom repository is the primary remote, with the original repository retained as a backup. Automated CI, public deployment, and the remaining broader review work are not claimed as completed.
 
 The interface loads Barlow fonts from Google Fonts and falls back to Arial when unavailable. The station illustration is drawn with CSS.

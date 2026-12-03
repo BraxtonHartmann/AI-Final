@@ -564,6 +564,14 @@ For future entries, include date, exact prompt or transcript reference, agent/to
 - Verification — Confirmed six pages and absence of the removed phrase in extracted text on every page; rendered and inspected the changed footer. Reused completed entry 045 security/test verification because no application changes followed it. Git whitespace check passed. No new claim of independent human code or security review was added by removing the footer wording.
 - Repository intent — Commit with [AI-assisted] and push the same main-branch history to origin (classroom) and backup, without force. Verify push results and local cleanliness after execution.
 
+## 047 — Refresh the final project README
+
+- Date — December 3, 2026.
+- User request — Confirmed the report looks fine, the presentation is done, and setup works; asked whether presentation files should be included and noted the README needs a small update.
+- Changes — Replaced the obsolete four-switch/lobby walkthrough with maze entry and eight-symbol power instructions. Corrected radio dragging to circular movement with independent knobs, updated both-role hatch responsibilities, removed outdated initial-build/future-report language, and linked the existing reflection PDF and security evidence. Recorded the owner's setup confirmation and presentation-complete statement separately from AI-run verification. No independent source audit or fresh-checkout verification was inferred.
+- Submission explanation — The assignment requires a presentation deck as a deliverable but does not explicitly require it to be stored in Git. Recommended including the finished PowerPoint with the repository for convenient packaging while following any course-specific upload instructions. No presentation/video files were tracked or moved in this task.
+- Verification — Reviewed the README diff, checked referenced local artifact paths, and passed Git whitespace checks. No application tests rerun for this documentation-only update. No report changes, commit, or push requested.
+
 ## Future entry template
 
 ```text

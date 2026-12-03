@@ -249,6 +249,7 @@ export function createLobbyServer(
     allowPuzzleSkip?: boolean
     choosePowerPath?: (previous: number) => number
     choosePressureConfiguration?: (previous: number) => number
+    chooseHatchConfiguration?: (previous: number) => number
   } = {},
 ) {
   const http = createServer((request, response) => {
@@ -280,6 +281,7 @@ export function createLobbyServer(
     options.allowPuzzleSkip ?? false,
     options.choosePowerPath,
     options.choosePressureConfiguration,
+    options.chooseHatchConfiguration,
   )
   const budgets = new Map<string, { count: number; since: number }>()
 

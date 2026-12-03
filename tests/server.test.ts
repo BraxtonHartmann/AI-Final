@@ -20,6 +20,7 @@ test('real clients handle role races, room isolation, reconnect, and invalid req
   const server = createLobbyServer({
     choosePowerPath: () => 0,
     choosePressureConfiguration: () => 0,
+    chooseHatchConfiguration: () => 0,
   })
   server.http.listen(0, '127.0.0.1')
   await once(server.http, 'listening')

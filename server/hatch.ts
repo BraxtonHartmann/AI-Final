@@ -1,3 +1,4 @@
+import { randomInt } from 'node:crypto'
 import type {
   HatchAction,
   HatchRepair,
@@ -20,12 +21,32 @@ const releaseCode = plate
   .join('')
 
 const freshRepair = (): HatchRepair => ({ open: false, switches: { triangle: false, wave: false, ring: false }, cut: false, tightened: false, tripped: false })
-const guides: Record<Role, HatchGuide> = {
-  equipment: { switches: { triangle: true, wave: false, ring: true }, wire: 'blue', bolt: 'wave' },
-  control: { switches: { triangle: false, wave: true, ring: false }, wire: 'yellow', bolt: 'triangle' },
+const configurations: Record<Role, HatchGuide>[] = [
+  [['101', 'blue', 'wave'], ['010', 'yellow', 'triangle']],
+  [['110', 'yellow', 'ring'], ['001', 'red', 'wave']],
+  [['011', 'red', 'triangle'], ['100', 'blue', 'ring']],
+  [['100', 'yellow', 'triangle'], ['011', 'red', 'ring']],
+  [['010', 'red', 'ring'], ['101', 'blue', 'wave']],
+  [['001', 'blue', 'wave'], ['110', 'yellow', 'triangle']],
+].map((rows) => Object.fromEntries(rows.map(([bits, wire, bolt], index) => [index === 0 ? 'equipment' : 'control', {
+  switches: { triangle: bits[0] === '1', wave: bits[1] === '1', ring: bits[2] === '1' },
+  wire, bolt,
+}])) as Record<Role, HatchGuide>)
+
+export function nextHatchConfiguration(previous: number): number {
+  const choices = configurations.map((_, index) => index).filter(index => {
+    if (!configurations[previous]) return true
+    return (['equipment', 'control'] as const).every(role => {
+      const current = configurations[previous][role], candidate = configurations[index][role]
+      return current.wire !== candidate.wire && current.bolt !== candidate.bolt && JSON.stringify(current.switches) !== JSON.stringify(candidate.switches)
+    })
+  })
+  return choices[randomInt(choices.length)]
 }
-export function initialHatch(): HatchState {
+export function initialHatch(configuration = 0): HatchState {
+  if (!Number.isInteger(configuration) || !configurations[configuration]) throw new Error('Invalid hatch configuration.')
   return {
+    configuration,
     status: 'locked',
     tools: { screwdriver: 'equipment', cutters: 'control', wrench: 'equipment' },
     box: null,
@@ -44,7 +65,7 @@ export function applyHatchAction(
   if (state.status === 'open') throw new Error('The hatch is already open.')
   const next: HatchState = structuredClone(state)
   const own = next.repairs[role]
-  const guide = guides[role]
+  const guide = configurations[state.configuration][role]
   const has = (tool: keyof HatchState['tools']) => {
     if (next.tools[tool] !== role) throw new Error(`You must own the ${tool}. Ask your partner to transfer it.`)
   }
@@ -133,7 +154,7 @@ export function hatchView(state: HatchState, role: Role): HatchView {
     repairStage: state.repairStage,
     ownRepair: structuredClone(state.repairs[role]),
     partnerRepair: { open: state.repairs[role === 'equipment' ? 'control' : 'equipment'].open, complete: state.repairs[role === 'equipment' ? 'control' : 'equipment'].tightened },
-    ...(state.repairs[role === 'equipment' ? 'control' : 'equipment'].open ? { guide: structuredClone(guides[role === 'equipment' ? 'control' : 'equipment']) } : {}),
+    ...(state.repairs[role === 'equipment' ? 'control' : 'equipment'].open ? { guide: structuredClone(configurations[state.configuration][role === 'equipment' ? 'control' : 'equipment']) } : {}),
     status: state.status,
     armed: { ...state.armed },
     version: state.version,

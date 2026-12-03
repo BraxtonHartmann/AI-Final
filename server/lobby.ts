@@ -48,7 +48,7 @@ import {
   transmitterView,
 } from './transmitter.ts'
 
-import { applyHatchAction, initialHatch, hatchView } from './hatch.ts'
+import { applyHatchAction, initialHatch, hatchView, nextHatchConfiguration } from './hatch.ts'
 
 interface Player {
   id: string
@@ -88,6 +88,7 @@ export class Lobby {
   private now: () => number
   private allowPuzzleSkip: boolean
   private choosePressureConfiguration: (previous: number) => number
+  private chooseHatchConfiguration: (previous: number) => number
   private choosePowerPath: (previous: number) => number
 
   constructor(
@@ -95,7 +96,9 @@ export class Lobby {
     allowPuzzleSkip = false,
     choosePowerPath = nextPowerPath,
     choosePressureConfiguration = nextPressureConfiguration,
+    chooseHatchConfiguration = nextHatchConfiguration,
   ) {
+    this.chooseHatchConfiguration = chooseHatchConfiguration
     this.now = now
     this.allowPuzzleSkip = allowPuzzleSkip
     this.choosePowerPath = choosePowerPath
@@ -232,7 +235,7 @@ export class Lobby {
       finishedAt: null,
       requireRunId: false,
       replay: { equipment: false, control: false },
-      hatch: initialHatch(),
+      hatch: initialHatch(this.chooseHatchConfiguration(-1)),
       revision: 0,
       phase: 'lobby',
       players: [],
@@ -333,6 +336,7 @@ export class Lobby {
     room.transmitter = initialTransmitter(
       nextTransmitterConfiguration(room.transmitter.configuration),
     )
+    room.hatch = initialHatch(this.chooseHatchConfiguration(room.hatch.configuration))
     this.resetPuzzles(room)
     room.startedAt = this.now()
     this.changed(room)
@@ -410,7 +414,7 @@ export class Lobby {
     room.power = initialPower(room.power.path)
     room.pressure = initialPressure(room.pressure.configuration)
     room.transmitter = initialTransmitter(room.transmitter.configuration)
-    room.hatch = initialHatch()
+    room.hatch = initialHatch(room.hatch.configuration)
     room.replay = { equipment: false, control: false }
     room.actions.clear()
   }
@@ -508,6 +512,7 @@ export class Lobby {
       room.pressure = completedPressure(room.pressure.configuration)
     if (index > 2)
       room.transmitter = completedTransmitter(room.transmitter.configuration)
+    room.hatch = initialHatch(this.chooseHatchConfiguration(room.hatch.configuration))
     room.phase = target
     room.startedAt = this.now()
     room.navigation.equipment = {

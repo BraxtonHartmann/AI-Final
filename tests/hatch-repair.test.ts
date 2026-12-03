@@ -48,3 +48,52 @@ test('box ownership, wrong wires, local recovery, and private instructions are e
   assert.equal('repairs' in own, false)
   assert.equal('plate' in own, false)
 })
+
+test('all six hatch variants vary targets, reject incorrect repairs, and keep their configuration private', () => {
+  const expected = [
+    [['101', 'blue', 'wave'], ['010', 'yellow', 'triangle']],
+    [['110', 'yellow', 'ring'], ['001', 'red', 'wave']],
+    [['011', 'red', 'triangle'], ['100', 'blue', 'ring']],
+    [['100', 'yellow', 'triangle'], ['011', 'red', 'ring']],
+    [['010', 'red', 'ring'], ['101', 'blue', 'wave']],
+    [['001', 'blue', 'wave'], ['110', 'yellow', 'triangle']],
+  ]
+  const signatures = new Set<string>()
+  for (let configuration = 0; configuration < 6; configuration++) {
+    let state = initialHatch(configuration)
+    for (const [role, action] of repairSteps.slice(0, 6)) state = applyHatchAction(state, action, role)
+    signatures.add(JSON.stringify(['equipment', 'control'].map(role => hatchView(state, role as 'equipment' | 'control').guide)))
+    for (const [index, role] of (['equipment', 'control'] as const).entries()) {
+      const reader = role === 'equipment' ? 'control' : 'equipment'
+      const guide = hatchView(state, reader).guide!
+      const [bits, wire, bolt] = expected[configuration][index]
+      assert.equal(['triangle', 'wave', 'ring'].map(key => guide.switches[key as keyof typeof guide.switches] ? '1' : '0').join(''), bits)
+      assert.equal(guide.wire, wire)
+      assert.equal(guide.bolt, bolt)
+      assert.equal('configuration' in hatchView(state, role), false)
+      for (const [position, mark] of (['triangle', 'wave', 'ring'] as const).entries()) {
+        if (bits[position] === '1') state = applyHatchAction(state, { type: 'isolate', switch: mark, on: true }, role)
+      }
+      const wrong = wire === 'red' ? 'blue' : 'red'
+      assert.equal(applyHatchAction(state, { type: 'cut', wire: wrong }, role).repairs[role].tripped, true)
+      state = applyHatchAction(state, { type: 'cut', wire: guide.wire }, role)
+      if (role === 'equipment') {
+        state = applyHatchAction(state, { type: 'deposit', tool: 'cutters' }, role)
+        state = applyHatchAction(state, { type: 'collect' }, 'control')
+      }
+    }
+    for (const role of ['equipment', 'control'] as const) {
+      const guide = hatchView(state, role === 'equipment' ? 'control' : 'equipment').guide!
+      const wrong = guide.bolt === 'triangle' ? 'ring' : 'triangle'
+      assert.equal(applyHatchAction(state, { type: 'tighten', bolt: wrong }, role).repairs[role].tripped, true)
+      state = applyHatchAction(state, { type: 'tighten', bolt: guide.bolt }, role)
+      if (role === 'equipment') {
+        state = applyHatchAction(state, { type: 'deposit', tool: 'wrench' }, role)
+        state = applyHatchAction(state, { type: 'collect' }, 'control')
+      }
+    }
+    assert.equal(state.repairStage, 2)
+    assert.equal(applyHatchAction(state, { type: 'reset' }, 'control').configuration, configuration)
+  }
+  assert.equal(signatures.size, 6)
+})

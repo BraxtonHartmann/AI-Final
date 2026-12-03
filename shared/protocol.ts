@@ -16,6 +16,7 @@ export type HatchAction =
   | { type: 'release' }
   | { type: 'reset' }
 export interface HatchState {
+  configuration: number
   tools: Record<HatchTool, Role | 'box'>
   box: HatchTool | null
   repairStage: 0 | 1 | 2
@@ -30,7 +31,7 @@ export interface HatchSymbol {
   symbol: string
   digit: string
 }
-export type HatchView = Omit<HatchState, 'repairs'> & { ownRepair: HatchRepair; partnerRepair: { open: boolean; complete: boolean }; guide?: HatchGuide } &
+export type HatchView = Omit<HatchState, 'repairs' | 'configuration'> & { ownRepair: HatchRepair; partnerRepair: { open: boolean; complete: boolean }; guide?: HatchGuide } &
   (
     | { role: 'control' }
     | { role: 'equipment'; plate?: string[]; legend?: HatchSymbol[] }

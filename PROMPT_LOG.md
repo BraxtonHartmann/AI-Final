@@ -476,6 +476,74 @@ For future entries, include date, exact prompt or transcript reference, agent/to
 - Human review and limitations — Project-owner playtesting remains pending. This first repair configuration is fixed rather than randomized. The existing final four-digit code remains; future difficulty variants can change repair rules and code generation. Local mistakes are recoverable, with no consumable tools or permanent failure.
 - Commit — Saved locally; no commit or push requested.
 
+## 038 — Randomize hatch isolation, wire, and coupling targets
+
+- Date — December 1, 2026.
+- User request — “Lets add some randomization to the hatch repairs so the switch settings, wires and couplings are different each playthrough.”
+- Changes — Added six server-side repair configurations. On a new run, both roles receive a different isolation pattern, wire color, and coupling symbol from the preceding run. The chooser filters candidates so all three target categories change for each player. All six variants preserve the same three reusable tools, transfer requirements, two repair stages, recovery behavior, and final authorization code. Each configuration uses three ON isolation switches across both panels in total.
+- Lifecycle and privacy — The server selects on maze entry and testing skip, preserves the variant through repair/keypad resets and reconnects, and retains the previous selection when returning to the lobby so replay can avoid repeating it. The configuration identifier and own solution remain absent from public role views. Partner instructions use the chosen variant. Added an internal chooser injection matching existing puzzle test patterns; it is not a network/client control.
+- Test-driven evidence — Added independently specified expected targets for all six variants before implementation. The initial test failed because configuration state was absent. Tests now solve every variant through actual tool exchanges, reject wrong wires/couplings, verify private guide contents, and preserve configuration on reset. A lifecycle test checks start, skip, replay, repair/keypad reset, and reconnect; selection checks require new patterns, wires, and couplings for both roles. Updated the lobby repair helper to read role-filtered partner guides, while the socket test pins its authored baseline variant for existing explicit transport fixtures.
+- Remediation — The first full run passed 47/48; the new test omitted the current run ID on its second testing skip. Corrected the fixture to send the current run ID. TypeScript also caught an optional-parameter mismatch in chooser injection; made the chooser's previous-selection parameter explicit. Both were corrected before final verification.
+- AI-run verification — All 48 rule/transport tests passed (24.9s runner). The targeted Chromium hatch flow passed (37.0s; runner 49.9s), using the randomized rendered partner guides for switches, wires, and couplings, then completing authorization, arming, opening, shared timing, mobile overflow, and reduced motion. Build, lint, and Git whitespace checks passed. No UI layout was changed, so additional screenshot review was not repeated.
+- Human review and limitations — Project-owner randomized playtesting remains pending. Six authored variants provide replay variation; tool starting positions and final code remain unchanged. Individual variants may return in later runs, but the immediate next run changes all requested target categories.
+- Commit — Saved locally; no commit or push requested.
+
+## 039 — Capstone presentation draft
+
+- Date — December 1, 2026.
+- User request — “lets make one then”, following discussion of a PowerPoint presentation and a side-by-side gameplay recording.
+- Artifact — Created the editable nine-slide presentation “Below the Surface — AI-Assisted Computing Capstone”, Spaces Page page_a40c4d9151b4819184f7f2cf7aec46ab. The presentation viewer supports PowerPoint export. No local PPTX was generated or claimed.
+- Content — Timed speaker notes total ten minutes and cover the project problem, actual React/TypeScript/Socket.IO/Node architecture, a 2½-minute gameplay segment, the Codex workflow, recorded verification and state protections, real scroll/flicker debugging examples, human oversight, limitations, and remaining work. The gameplay recording is a clearly labeled placeholder because the owner has not supplied it yet. Notes distinguish AI-run checks from human playtesting, avoid unmeasured productivity claims, and identify pending security/accessibility/deployment review.
+- Sources and visuals — Used the pasted assignment, SPEC/README, prompt history through entry 038, and actual development screenshots. Source references are in speaker notes. Used the game's navy/mint/amber colors with editable slide text and screenshot evidence. No external images or invented model/version details were used.
+- AI-run verification — Confirmed nine slides, rendered and visually inspected every slide for legibility and fit, and checked ten-minute note timing against required presentation topics. Removed the blank initial slide supplied by the presentation service. No game implementation or tests changed for this presentation work.
+- Human review and next steps — Owner should review the speaking notes in their own voice and provide the gameplay recording for the demo slide. Notes flag that the assignment calls for a live product demonstration, so acceptance of the recorded segment should be confirmed with the instructor. Final rehearsal remains pending.
+- Commit — Documentation saved locally; no commit or push requested. Prior uncommitted hatch randomization changes remain untouched.
+
+## 040 — Draft the GenAI and Agentic Process Reflection Report
+
+- Date — December 3, 2026.
+- User request — “lets work on the report”, with the updated capstone assignment text attached.
+- Scope and artifact — Created a six-page author-review draft at output/pdf/Below_the_Surface_Reflection_Draft.pdf. Editable content is in reports/reflection_content.json, with a matching reports/Reflection_Draft.html and reproducible reports/build_reflection.py. No game implementation changed and nothing was committed or pushed.
+- Content — Covers tooling and prompt scaffolds, workflow roles, two documented implementation failures (scroll jumps and transmitter flicker), critical evaluation, security/IP and maintainability limits, and an appendix of verbatim prompt/context excerpts with labeled agent-response summaries and a source index. Case details and historical test results were checked against entries 019, 032-033, and 038. The report distinguishes AI-run checks from human feedback and does not invent model IDs, time savings, scans, or an independent audit.
+- Clarification — Asked the owner for their personal benefit/frustration reflection and any additional tools, independent review, or scans. No answer was available when drafting; the personal section is explicitly provisional and requires author review before submission. Full transcript exports and the new assignment's classroom-repository destination remain submission-review items, not actions performed here.
+- AI-run verification — Generated the PDF using bundled ReportLab, confirmed six pages and extracted text using pypdf, rendered all six pages with Poppler, and visually inspected every page for fit and legibility. Approximately 2,500 words including appendix. No game tests were rerun for this writing-only task. Git whitespace check passed.
+- Tool remediation — The runtime lacked PyMuPDF. Poppler initially failed to find its font configuration and writable cache; supplied a temporary local Fontconfig configuration and writable cache, then all pages rendered without renderer errors. Temporary previews are not submission deliverables.
+- Human review — Owner review of wording, personal experience, completeness, and factual claims remains pending. This is a draft, not a claim that the reflection has been human-verified or submitted.
+- Commit — Saved locally; no commit or push requested. Existing uncommitted hatch randomization changes remain untouched.
+
+## 041 — Clean up report prompt excerpts
+
+- Date — December 3, 2026.
+- User request — “for the evidence can you sanatize or make the prompts i used sound a bit cleaner”.
+- Changes — Edited the report's user-prompt excerpts for spelling, punctuation, and clarity, preserving original intent. Marked them as edited rather than verbatim in the case study and appendix. Original conversation text and prior prompt-log entries remain unchanged. Updated editable content/HTML and regenerated the same PDF.
+- Verification — Confirmed the report remains six pages; rendered and visually reviewed changed pages 3 and 6 for fit and readable labels. No game tests were needed for this writing-only change. Git whitespace check passed.
+- Human review — Author review of the edited wording remains pending. No commit or push requested.
+
+## 042 — Recover an earlier maze image for the presentation
+
+- Date — December 3, 2026.
+- User request — Asked for an image of the original maze, clarifying it was for the presentation rather than the report.
+- Recovery — Located earlier uncommitted prototype code in recoverable Git blobs: StationMap.tsx 64ad76c5544f4d31f54299717049c6a49cbb80bd and navigation.ts 4c5b9203ce5ce90c45d37b4b7b27d963ee2bde42. This is the four-sector prototype with upper/lower clearance passages and purple pressure plates/gates, preceding the supplied SVG layouts.
+- Output — Rendered the recovered map component in an isolated temporary Vite preview with a deterministic sample state (seed 0) and current base CSS/layout adjustments for capture. Saved Original_Maze_Prototype_Recreated.png and Original_Maze_Prototype_Context.png under output/presentation-assets. These are recreations from actual prototype code, not original historical screenshots or proof of the earliest-ever version.
+- Verification — Captured in Chromium at double pixel density and visually inspected the standalone map. No game implementation, report, or presentation slides changed. Stopped the temporary preview server afterward. No commit or push requested.
+
+## 043 — Approximate reconstruction of the first simple map
+
+- Date — December 3, 2026.
+- User request — Confirmed they meant the first simple map, before pressure plates and winding passages, and accepted an approximate reconstruction for the presentation.
+- Output — Created First_Map_Approximate_Reconstruction.png and its editable SVG in output/presentation-assets. Depicts four open sectors connected by a straight route, with consoles and system-progress barriers. Uses prototype colors and sprite styling; the exact earliest layout was not recovered.
+- Provenance and checks — Caption explicitly identifies an approximate reconstruction rather than an original screenshot. Rendered at double density in Chromium and visually inspected. No game, report, or slide edits; no commit or push requested.
+
+## 044 — Package remaining changes for the classroom repository
+
+- Date — December 3, 2026.
+- User request — “Lets commit the remaining changes and push everything to the classroom repo, keeping the old repo as a backup.”
+- Scope — Commit the remaining randomized hatch implementation/tests, current project documentation, and the six-page reflection draft plus editable content/HTML and PDF generator. The local presentation screenshots previously recorded in entries 042-043 are no longer present under output; no missing assets were recreated or claimed as included. The slide deck remains in Spaces and is not a local tracked PowerPoint file.
+- Repository configuration — Renamed the existing BraxtonHartmann/AI-Final remote to backup, and configured feuz-cs3810-fa26/cs-3810-fall26-final-project-braxtonhartmann as origin, using the existing school SSH identity. The classroom repository was previously checked and had no branches. Push both repositories without force, preserving the project's existing history. Remote push results are reported separately after execution.
+- AI-run verification — All 48 rule/transport tests passed (9.5s runner), TypeScript/frontend build passed, lint passed, and Git whitespace checks passed. Browser flows were not repeated for this packaging task; prior randomized hatch browser verification is recorded in entry 038. No dependency scan, deployment audit, or independent human code review was newly performed.
+- Packaging — Existing ignore rules exclude dependencies, build artifacts, test output, and .DS_Store. The reflection remains an author-review draft, not a final verified submission. No credentials were added to logs or tracked files.
+- Commit — Primarily AI-assisted changes are committed with the required [AI-assisted] marker; classroom and backup push status must be verified against the local commit.
+
 ## Future entry template
 
 ```text

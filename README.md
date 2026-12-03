@@ -50,7 +50,7 @@ For example, Control holds Blue while Equipment crosses the Blue gate and reache
 
 Equipment's stations are **Breaker panel → Pressure gauges → Transmitter panel → Hatch instructions**. Control's are **Breaker reset instructions → Pressure valve panel → Transmitter decoding instructions → Hatch release panel**. Completing each system opens the next progress seals. Use Continue or **Set next objective** to advance the objective, then navigate the next handoff.
 
-**Back to station map** preserves puzzle progress. Refresh restores location and panel state; gates always reflect the partner's current plate occupancy. Movement pauses while a partner reconnects. After confirmed hatch release, the door-opening animation plays before the results screen; there is no final maze walk. Replay restores the original starts. Testing-only skips still land at open target stations, without latching any gate.
+**Back to station map** preserves puzzle progress. Refresh restores location and panel state; gates always reflect the partner's current plate occupancy. Routine wall, closed-gate, and progress-barrier collisions are silent: the character stays in place. Connection, session, server, and puzzle feedback remains visible. Movement pauses while a partner reconnects. After confirmed hatch release, the door-opening animation plays before the results screen; there is no final maze walk. Replay restores the original starts. Testing-only skips still land at open target stations, without latching any gate.
 
 The source SVGs are preserved in `server/mazes/`; their exact walls are checked against `server/maze-layouts.ts`. Fixed layouts replace the earlier clearance/latching prototype. The main puzzles continue to randomize as documented below.
 

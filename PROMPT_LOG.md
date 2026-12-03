@@ -572,6 +572,15 @@ For future entries, include date, exact prompt or transcript reference, agent/to
 - Submission explanation — The assignment requires a presentation deck as a deliverable but does not explicitly require it to be stored in Git. Recommended including the finished PowerPoint with the repository for convenient packaging while following any course-specific upload instructions. No presentation/video files were tracked or moved in this task.
 - Verification — Reviewed the README diff, checked referenced local artifact paths, and passed Git whitespace checks. No application tests rerun for this documentation-only update. No report changes, commit, or push requested.
 
+## 048 — Silence routine maze collision alerts
+
+- Date — December 3, 2026.
+- User request — Remove wall and colored-gate closed alerts in the maze; approved retaining connection/session/server/puzzle feedback while also hiding routine progression-barrier collisions.
+- Changes — Added a narrowly scoped client classifier for current wall, eight colored gate, and four progression-barrier messages. Suppression applies only to navigate replies. Server collision rules and rejection messages remain unchanged, and unknown errors or non-navigation failures remain visible. Updated README behavior description.
+- Test-driven evidence — Added classification coverage before implementation; it failed because the new module was absent, then passed after implementing it. Cases cover wall/gate/barrier messages and preserve reconnect, expired-room, stale-run, rate-limit, server, code, and console errors. Updated the maze browser regression to attempt wall and closed-blue-gate moves, verify unchanged positions, and check neither alert location displays those messages.
+- AI-run verification — New unit test passed; targeted Chromium maze flow passed (23.3s; runner 27.8s), including actual gate transitions, refresh, console access, controls, and mobile checks. Build, lint, and Git whitespace checks passed. Server rules were unchanged, so the full server suite was not repeated.
+- Human review — Owner gameplay review of the quiet movement remains pending. Saved locally; no commit or push requested.
+
 ## Future entry template
 
 ```text

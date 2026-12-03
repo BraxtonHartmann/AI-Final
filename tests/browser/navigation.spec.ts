@@ -83,8 +83,17 @@ test('separate station wings support remote guidance, movement, refresh, and con
     await equipment
       .getByRole('button', { name: 'Move up', exact: true })
       .click()
-    await expect(equipment.getByRole('alert')).toContainText('wall')
+    // A rejected move has no state update; allow the local acknowledgment to settle.
+    await equipment.waitForTimeout(250)
+    await expect(equipment.getByRole('alert')).toHaveCount(0)
+    await expect(equipment.getByText('A maze wall blocks that route.', { exact: true })).toHaveCount(0)
     await expect(equipment.getByTestId('map-position')).toHaveText('H1')
+    await walkToCell(equipment, 19)
+    await equipment.getByRole('button', { name: 'Move left', exact: true }).click()
+    await equipment.waitForTimeout(250)
+    await expect(equipment.getByTestId('map-position')).toHaveText('J2')
+    await expect(equipment.getByRole('alert')).toHaveCount(0)
+    await expect(equipment.getByText(/Blue gate closed/)).toHaveCount(0)
     await walkToCell(control, 2)
     await expect(equipment.getByTestId('gate-blue')).toHaveAttribute(
       'data-open',

@@ -1,3 +1,4 @@
+import { isRoutineMovementBlock } from './navigationFeedback'
 import { useEffect, useRef, useState } from 'react'
 import { io } from 'socket.io-client'
 import type { Socket } from 'socket.io-client'
@@ -148,7 +149,9 @@ export function useLobby() {
         .timeout(5000)
         .emitWithAck('request', outgoing)
       if (!reply.ok) {
-        setError(reply.error)
+        if (request.type !== 'navigate' || !isRoutineMovementBlock(reply.error)) {
+          setError(reply.error)
+        }
         return
       }
       if (reply.session) saveSession(reply.session)

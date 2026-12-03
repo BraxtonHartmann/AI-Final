@@ -544,6 +544,26 @@ For future entries, include date, exact prompt or transcript reference, agent/to
 - Packaging — Existing ignore rules exclude dependencies, build artifacts, test output, and .DS_Store. The reflection remains an author-review draft, not a final verified submission. No credentials were added to logs or tracked files.
 - Commit — Primarily AI-assisted changes are committed with the required [AI-assisted] marker; classroom and backup push status must be verified against the local commit.
 
+## 045 — Dependency vulnerability scan, remediation, and regression verification
+
+- Date — December 3, 2026.
+- User request — “Lets run the vulnerability scan next and fix anything that needs to be addressed before submitting.”
+- Initial findings — npm audit reported five high-severity affected-package findings from two advisories: Engine.IO unhandled upgrade-error DoS (GHSA-v775-f652-7rv6) and WebSocket automatic-pong memory-exhaustion DoS (GHSA-37g9-w4hg-h9qr). Installed networking versions included engine.io 6.6.11, socket.io-adapter 2.5.8, and ws 8.21.3. Reviewed the GitHub advisories and npm registry dependency metadata before choosing fixes.
+- Remediation — Compatible npm audit fix updated Engine.IO to 6.6.13 and adapter to 2.5.9. Engine.IO client 6.6.8 still pins ws ~8.21.0; instead of npm's breaking Socket.IO-client downgrade suggestion, added a scoped override to ws 8.23.1 and regenerated the lockfile. Socket.IO server/client remain 4.8.4. Installation ignored package lifecycle scripts. No new puzzle or application authorization behavior was introduced.
+- Audit evidence — Saved full before/after JSON, separate post-fix production audit, installed dependency tree, advisory references, override rationale, and compatibility results in reports/security. Full and production-only post-fix scans both report zero known vulnerabilities. Environment: Node.js 24.20.0, npm 12.0.2. This is a dependency advisory scan, not a penetration test or complete source/deployment audit.
+- Verification — All 48 rule/transport tests passed (5.5s), build and lint passed. Initial full browser attempt lost the watching backend and was stopped. A stable non-watching server run passed 11/12 browser cases (5.1 minutes); the scroll fixture timed out waiting for a keypad now gated behind hatch repairs. Updated the fixture to use the actual partner-guided repair helper and allowed 120 seconds for its longer flow, retaining scroll assertions. Switched the normal Playwright-launched backend to non-watch mode with its development flag; production skip gating remains intact. The targeted scroll rerun passed (29.7s; runner 46.5s). All 12 browser cases were verified across these runs; no single all-green full run is claimed. Build and lint passed again after the fixture/config correction.
+- Documentation — Updated README scan status and reflection security/evidence paragraphs, regenerated the six-page PDF/HTML, and visually inspected changed pages 5 and 6. The PDF remains an author-review draft. Added a PDF binary attribute after Git attempted whitespace checking PDF metadata; text whitespace checks then passed.
+- Human review and limitations — Human source review, deployment/security assessment beyond dependencies, asset/license review, and broader browser/accessibility review remain separate work. Revisit the exact ws override when upstream Engine.IO client permits a patched release. No credentials entered scan files or logs.
+- Commit — Saved locally; no commit or push requested for this remediation task.
+
+## 046 — Commit security remediation and remove the requested footer wording
+
+- Date — December 3, 2026.
+- User request — “That looks good, lets commit and push the security fixes and updated report to the classroom repo and the backup. and get rid of - author review required”.
+- Changes — Removed the exact requested author-review phrase from the report footer and its generator, retaining the existing reflection-draft label and factual report content. Regenerated the PDF. Package the dependency patches, before/after scan evidence, report/source updates, and browser fixture/server-configuration remediation documented in entry 045.
+- Verification — Confirmed six pages and absence of the removed phrase in extracted text on every page; rendered and inspected the changed footer. Reused completed entry 045 security/test verification because no application changes followed it. Git whitespace check passed. No new claim of independent human code or security review was added by removing the footer wording.
+- Repository intent — Commit with [AI-assisted] and push the same main-branch history to origin (classroom) and backup, without force. Verify push results and local cleanliness after execution.
+
 ## Future entry template
 
 ```text

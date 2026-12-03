@@ -113,11 +113,11 @@
       ],
       [
         "What the evidence establishes",
-        "The latest recorded rule/transport run on December 1, 2026 passed 48 test cases. That is not 48 assertions or a coverage percentage. Examples include role privacy, malformed requests, duplicate/stale actions, reconnects, pressure configurations, and all six hatch variants. The randomized hatch Chromium flow also passed. These results are historical entries in the prompt log; this report task did not rerun them. My comments such as \"that looks good\" document review of visible behavior, but they do not establish a full independent source-code audit. [3: entry 038]"
+        "After dependency remediation on December 3, 2026, the AI-run rule/transport suite passed 48 test cases. That is not 48 assertions or a coverage percentage. Examples include role privacy, malformed requests, duplicate/stale actions, reconnects, pressure configurations, and all six hatch variants. The hatch browser flow also passed with the patched dependencies. The original December 1 evidence remains in the log. My comments such as \"that looks good\" document review of visible behavior, but they do not establish a full independent source-code audit. [3: entries 038, 045]"
       ],
       [
         "Security and intellectual property",
-        "The server validates actions at runtime, checks session ownership and roles, and sends filtered views. Credentials are separate from room codes and should never enter logs or Git. These are implemented boundaries, not proof of production security. A completed vulnerability scan, deployment review, and comprehensive asset-license audit are not established by the current record. The supplied SVG mazes and dependency licenses require review before distribution. I remain responsible for verifying AI-generated code and any assets I submit. [1-3]"
+        "The server validates runtime input, checks session ownership and roles, and sends filtered views. On December 3, an AI-run npm audit found five high-severity affected-package findings from two denial-of-service advisories. Engine.IO and the Socket.IO adapter were patched, and a scoped override moved Engine.IO client to patched ws 8.23.1. The full post-fix audit reported zero known vulnerabilities; before/after JSON is saved. This dependency scan does not establish production security. Deployment review and a comprehensive asset-license audit remain pending, including supplied SVG mazes and dependency licenses. I remain responsible for reviewing AI-generated code and submitted assets. [1-3, 6]"
       ],
       [
         "Maintainability and deployment",
@@ -147,7 +147,7 @@
       ],
       [
         "Source index",
-        "[1] SPEC.md, repository root: project scope, acceptance criteria, architecture, security/accessibility goals, and validation plan. [2] README.md and package.json, repository root: local setup, current features, architecture, dependencies, and check commands. [3] PROMPT_LOG.md, repository root: chronological task and verification records; entries 019, 024, 032-033, and 037-038 provide the main empirical evidence cited here. [4] Git history: commits including e898f03 (radio controls), d3f113c (hatch hardware and timing), and 27d4842 (tool-sharing repairs), each labeled [AI-assisted]. [5] Final Capstone: AI-Assisted Computing Solutions, assignment text supplied December 3, 2026: required report sections and submission criteria."
+        "[1] SPEC.md, repository root: project scope, acceptance criteria, architecture, security/accessibility goals, and validation plan. [2] README.md and package.json, repository root: local setup, current features, architecture, dependencies, and check commands. [3] PROMPT_LOG.md, repository root: chronological task and verification records; entries 019, 024, 032-033, and 037-038 provide the main empirical evidence cited here. [4] Git history: commits including e898f03 (radio controls), d3f113c (hatch hardware and timing), and 27d4842 (tool-sharing repairs), each labeled [AI-assisted]. [5] Final Capstone: AI-Assisted Computing Solutions, assignment text supplied December 3, 2026: required report sections and submission criteria. [6] reports/security/README.md and adjacent npm-audit JSON files: December 3 dependency findings, patched versions, override rationale, advisory links, and scan scope."
       ],
       [
         "Evidence boundaries and submission review",

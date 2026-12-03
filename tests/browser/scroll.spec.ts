@@ -1,4 +1,5 @@
 import { expect, test, type Page, type Locator } from '@playwright/test'
+import { repairHatch } from './hatchProcedure'
 import { readPowerProcedure } from './powerProcedure'
 import { balancePressure } from './pressureProcedure'
 import { dialFrequency } from './transmitterProcedure'
@@ -20,7 +21,7 @@ async function staysPut(
 test('puzzle submissions and stage updates retain the current scroll position', async ({
   browser,
 }) => {
-  test.setTimeout(60_000)
+  test.setTimeout(120_000)
   const first = await browser.newContext({
     viewport: { width: 1000, height: 500 },
   })
@@ -113,6 +114,7 @@ test('puzzle submissions and stage updates retain the current scroll position', 
       },
     )
     await skip('hatch')
+    await repairHatch(equipment, control)
     await control.getByLabel('Release code', { exact: true }).fill('0000')
     await staysPut(
       control,

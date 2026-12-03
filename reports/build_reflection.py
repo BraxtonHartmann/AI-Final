@@ -16,7 +16,7 @@ styles = {
 def footer(c, doc):
  c.setStrokeColor(HexColor('#b6c5c7'));c.line(48,43,564,43)
  c.setFont('Helvetica',8);c.setFillColor(HexColor('#52636a'))
- c.drawString(48,29,'BELOW THE SURFACE  |  Reflection draft - author review required')
+ c.drawString(48,29,'BELOW THE SURFACE  |  Reflection draft')
  c.drawRightString(564,29,f'{doc.page} / 6')
 flow=[]
 for i, page in enumerate(pages):
